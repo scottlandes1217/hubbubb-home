@@ -125,7 +125,7 @@ from .speakers import (
     VoiceProxyView,
     async_register_webhook as _speaker_webhook,
 )
-from .nightly import FindingsReport, async_sweep
+from .nightly import FindingsReport, async_sweep, spoken_date
 from .review import PROPOSAL_STATES, ReviewReport, async_recheck, async_review
 from .timers import TimerPool
 
@@ -1107,7 +1107,7 @@ async def _sweep(runtime: Runtime) -> None:
 async def _briefing_text(runtime: Runtime) -> str:
     """Weather, the day's calendar, and what went quiet overnight."""
     hass = runtime.hass
-    parts = [f"Good morning. It's {dt_util.now().strftime('%A the %d').lstrip('0')}."]
+    parts = [f"Good morning. It's {spoken_date(dt_util.now())}."]
 
     if weather := runtime.option("briefing", CONF_WEATHER):
         if (state := hass.states.get(weather)) is not None:

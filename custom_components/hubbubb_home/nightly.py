@@ -411,3 +411,10 @@ def _days(value: float) -> str:
         return f"{hours} hour{'s' if hours != 1 else ''}"
     whole = round(value)
     return f"{whole} day{'s' if whole != 1 else ''}"
+
+
+def spoken_date(day) -> str:
+    """'Wednesday, December 9th' - TTS reads '%d' as "oh nine"."""
+    n = day.day
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{day:%A, %B} {n}{suffix}"

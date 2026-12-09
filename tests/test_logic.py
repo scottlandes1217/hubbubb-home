@@ -185,7 +185,7 @@ from hubbubb_home.speakers import SpeakerBook  # noqa: E402
 from hubbubb_home import eyes  # noqa: E402
 from hubbubb_home.eyes import gesture_allowed, mood_for, pet_message, valid_gesture  # noqa: E402
 from hubbubb_home.timers import TimerPool  # noqa: E402
-from hubbubb_home.nightly import FindingsReport, _days  # noqa: E402
+from hubbubb_home.nightly import FindingsReport, _days, spoken_date  # noqa: E402
 from hubbubb_home.review import ReviewReport, parse_proposals  # noqa: E402
 from hubbubb_home.appletv import _TEMPLATE, _match_source, decide_plan  # noqa: E402
 from hubbubb_home.companion import relevant_text  # noqa: E402
@@ -2828,6 +2828,12 @@ def test_named_list_match():
 def test_pet_message_reads_naturally():
     assert pet_message("Vader", "back door", 3) == "Vader has been waiting at the back door for 3 minutes. Vader may need to go out."
     assert pet_message("Vader", "The front door", None) == "Vader has been waiting at The front door. Vader may need to go out."
+
+
+def test_briefing_says_the_date_aloud():
+    assert spoken_date(datetime(2026, 12, 9)) == "Wednesday, December 9th"
+    assert [spoken_date(datetime(2026, 1, d)).split()[-1] for d in (1, 2, 3, 11, 12, 13, 21, 22, 23, 31)] == [
+        "1st", "2nd", "3rd", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"]
 
 
 if __name__ == "__main__":
