@@ -54,7 +54,9 @@ STATE = re.compile(
     r"\b(?:(?:is|are)\s+(?:now|being)|(?:has|have)\s+been"
     r"|(?:sent|started|created|applied|switched|turned)\b"
     # 18 November: "are set to 80 percent", "Setting all house lights to 80%".
-    r"|set\s+to\b|(?:setting|turning|switching|dimming)\b)",
+    r"|set\s+to\b|(?:setting|turning|switching|dimming)\b"
+    # 26 November: "The heater is on." - no tool ran, the Dyson stayed off.
+    r"|(?:is|are)\s+(?:on|off)\b)",
     re.IGNORECASE,
 )
 
