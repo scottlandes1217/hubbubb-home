@@ -934,7 +934,7 @@ void main() {
           placeholder="Message ${this._name}…"
           autocomplete="off"
           ?disabled=${this._pending}
-          @keydown=${i=>{if(i.key==="Tab"&&!i.shiftKey&&this._suggestion&&!i.target.value){i.preventDefault(),this._useSuggestion();return}i.key==="Enter"&&!i.shiftKey&&(i.preventDefault(),this._send(i))}}
+          @keydown=${i=>{if(i.key==="Tab"&&!i.shiftKey&&this._suggestion&&!i.target.value){i.preventDefault(),this._useSuggestion();return}i.key==="Enter"&&!i.shiftKey&&!i.isComposing&&(i.metaKey||i.ctrlKey||!matchMedia("(pointer: coarse)").matches)&&(i.preventDefault(),this._send(i))}}
           @focus=${()=>this._settlePin()}
           @input=${i=>{this._autoGrow(i.target),this._draftSoon()}}
         ></textarea>

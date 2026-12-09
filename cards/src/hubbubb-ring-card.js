@@ -6702,7 +6702,9 @@ class HubbubbRingCard extends LitElement {
               this._useSuggestion();
               return;
             }
-            if (e.key === "Enter" && !e.shiftKey) {
+            // A phone/tablet keyboard's Return adds a line (Send sends); a desktop's Enter sends.
+            if (e.key === "Enter" && !e.shiftKey && !e.isComposing &&
+                (e.metaKey || e.ctrlKey || !matchMedia("(pointer: coarse)").matches)) {
               e.preventDefault();
               this._send(e);
             }
