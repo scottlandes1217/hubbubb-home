@@ -13,6 +13,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import shutil
+import time
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -187,6 +189,11 @@ class Runtime:
     camera: Any = None
     camera_services: list = field(default_factory=list)
     unsubscribe: list = field(default_factory=list)
+    # (when, who, text) for the last few things said to and by the house, so
+    # a new wake word still knows what was just asked (context.recent_block).
+    recent: deque = field(default_factory=lambda: deque(maxlen=10))
+    # The companion's /status and when it was fetched; see claude_sessions.
+    _status: tuple = (0.0, None)
 
     def option(self, section: str, key: str, default: Any = None) -> Any:
         return (self.entry.options.get(section) or {}).get(key, default)
@@ -199,6 +206,27 @@ class Runtime:
             # Somebody put a stray brace in their own prompt; their words are
             # worth more than our substitution.
             return prompt
+
+    def said(self, who: str, text: str) -> None:
+        if text and text.strip():
+            self.recent.append((time.time(), who, text.strip()))
+
+    async def claude_sessions(self) -> dict | None:
+        """The companion's /status, at most 15 s old.
+
+        It answers in under 100 ms on the LAN; the short timeout only matters
+        when the Mac is asleep, and then the last copy (or nothing) is used.
+        """
+        fetched, status = self._status
+        if self.companion.configured and time.time() - fetched > 15:
+            try:
+                status = await self.companion.async_call(
+                    "status", method="GET", timeout=2
+                )
+            except (CompanionError, asyncio.TimeoutError):
+                status = None
+            self._status = (time.time(), status)
+        return status
 
     def entity_id(self, key: str) -> str | None:
         registry = async_get_entities(self.hass)
@@ -928,6 +956,8 @@ async def _route_message(runtime: Runtime, data: dict) -> None:
         speakers = runtime.speakers
         message = address(message, speakers.title_for(speakers.last_known))
         data = {**data, "message": message}
+        # Mostly Claude's answer to a handoff; the next question may follow on.
+        runtime.said("you announced (usually Claude's answer to a handoff)", message)
     if not message:
         return
 

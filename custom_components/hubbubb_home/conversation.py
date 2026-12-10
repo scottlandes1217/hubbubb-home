@@ -241,11 +241,15 @@ class FrontDoorConversationEntity(conversation.ConversationEntity):
         chat_log: conversation.ChatLog,
     ) -> conversation.ConversationResult:
         result = await self._turn(user_input, chat_log)
+        reply = result.response.speech.get("plain", {}).get("speech", "")
+        person, _, _ = self._runtime.speakers.resolve(user_input.device_id)
+        self._runtime.said(person or "the speaker", user_input.text)
+        self._runtime.said("you", reply)
         # The ring card subtitles the puck from this: it cannot see the
         # pipeline's text, only that the satellite is responding.
         self.hass.bus.async_fire(EVENT_SAID, {
             "heard": user_input.text,
-            "reply": result.response.speech.get("plain", {}).get("speech", ""),
+            "reply": reply,
             "device_id": user_input.device_id,
             "satellite_id": getattr(user_input, "satellite_id", None),
         })

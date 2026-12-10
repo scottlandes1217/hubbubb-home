@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import logging
 import operator
+import time
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -28,6 +29,7 @@ from homeassistant.util.json import JsonObjectType
 
 from .companion import CompanionError
 from .const import DOMAIN
+from .context import recent_block, sessions_block
 from .hubbubb import HubbubbError, HubbubbPending
 from .intents import _open_items, match_item, pick_list
 from .phone import phone_tools
@@ -190,6 +192,14 @@ class HubbubbAPI(llm.API):
         # HA's own date line has no weekday, and a model asked about "today"
         # invents one.
         prompt += f"\n\nToday is {dt_util.now().strftime('%A, %B %-d, %Y')}."
+        # Each wake word is a new conversation; these carry the last few
+        # minutes and the computer's work across it. Last, for the cache.
+        for block in (
+            sessions_block(await runtime.claude_sessions()),
+            recent_block(runtime.recent, time.time()),
+        ):
+            if block:
+                prompt += f"\n\n{block}"
         return llm.APIInstance(
             api=self,
             api_prompt=prompt,
@@ -659,6 +669,9 @@ class EscalateTool(_RuntimeTool):
         text = tool_input.tool_args["request"]
         if person := self._speaker(llm_context):
             text = f"[{person}] {text}"
+        # Claude sees what led up to this, not just the one sentence.
+        if earlier := recent_block(self._runtime.recent, time.time()):
+            text += f"\n\n[Context from the voice puck]\n{earlier}"
         try:
             reply = await self._runtime.companion.async_call(
                 "prompt",

@@ -2115,7 +2115,7 @@ def test_guest_tier_refusal_matrix():
 
     def runtime(book):
         return types.SimpleNamespace(
-            memory=_Memory(), companion=_Companion(), speakers=book
+            memory=_Memory(), companion=_Companion(), speakers=book, recent=[]
         )
 
     def remember(rt):
@@ -2828,6 +2828,25 @@ def test_named_list_match():
 def test_pet_message_reads_naturally():
     assert pet_message("Vader", "back door", 3) == "Vader has been waiting at the back door for 3 minutes. Vader may need to go out."
     assert pet_message("Vader", "The front door", None) == "Vader has been waiting at The front door. Vader may need to go out."
+
+
+def test_context_blocks_carry_the_last_few_minutes():
+    from hubbubb_home.context import recent_block, sessions_block
+
+    now = 10_000.0
+    recent = [(now - 2000, "Scott", "too old"), (now - 120, "Scott", "why is the puck silent"),
+              (now - 110, "you", ""), (now - 30, "you announced", "x" * 400)]
+    block = recent_block(recent, now)
+    assert "too old" not in block
+    assert "- 2 min ago, Scott: why is the puck silent" in block
+    assert "- just now, you announced: " + "x" * 299 + "…" in block
+    assert block.count("\n- ") == 2
+    assert recent_block([], now) == "" and sessions_block(None) == ""
+    block = sessions_block({"sessions": [
+        {"label": "crownhold", "busy": True, "title": "Game freezing", "last_message": "Build 9 is up."},
+        {"label": "jarvis", "busy": False, "title": "", "last_message": ""}]})
+    assert '- crownhold: working now, on "Game freezing". Last said: Build 9 is up.' in block
+    assert block.endswith("- jarvis: idle")
 
 
 if __name__ == "__main__":
