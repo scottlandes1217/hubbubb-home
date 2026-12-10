@@ -51,17 +51,33 @@ SYSTEM = (
     "again."
 )
 
+# The tool list the local model is actually served, written by the
+# integration (grounding.TOOLS_FILE) the first time it answers.
+SERVED_TOOLS = os.path.expanduser("~/.hamounts/config/hubbubb_home_tools.json")
+
+
+def served_tools():
+    try:
+        with open(SERVED_TOOLS) as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return []
+
+
+_FULL = {t["function"]["name"].split("__")[-1]: t["function"]["name"]
+         for t in served_tools()}
+
+
 def ns(name):
     """The name the serving model actually sees.
 
-    Home Assistant merges the agent's two LLM APIs and prefixes every tool
-    with its API's slug ("assist__HassTurnOff"). Training on bare names
-    taught the model tools that never appear in its real prompt.
+    Home Assistant merges the agent's LLM APIs and prefixes every tool
+    ("assist__homeassistant__GetLiveContext"). Training on bare names taught
+    the model tools that never appear in its real prompt.
     """
     if "__" in name:
         return name
-    return f"assist__{name}" if name.startswith("Hass") or name == "GetLiveContext" \
-        else f"hubbubb_home__{name}"
+    return _FULL.get(name, name)
 
 
 def _tool(name, desc, props, required):
@@ -298,8 +314,11 @@ def harvested_samples(names):
     return out
 
 
-# Every sample carries the same tool list, so tools only Claude has used so
-# far (a scene, a fade) are declared too; eval imports the extended list.
+# Train against exactly what is served when the integration has recorded it;
+# the hand-written list above is only the fallback. Any tool Claude used
+# that neither has (an older name) is declared too. eval imports this list.
+if served_tools():
+    TOOLS[:] = served_tools()
 TOOLS.extend(traced_tools(escalations()))
 
 

@@ -164,6 +164,34 @@ def trim_by_turns(messages: list, turns: int) -> list:
 _original: dict = {}
 
 
+# The exact tool list the local model is served, as Ollama receives it. The
+# house-model trainer reads it over the Samba mount so it trains on the real
+# names and schemas ("assist__homeassistant__GetLiveContext"), not guesses.
+TOOLS_FILE = "hubbubb_home_tools.json"
+_served: dict = {}
+
+
+def _write_json(path: str, data) -> None:
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=1, default=str)
+
+
+def _dump_tools(hass, chat_log) -> None:
+    api, fmt = getattr(chat_log, "llm_api", None), _served.get("format")
+    if api is None or fmt is None:
+        return
+    names = tuple(t.name for t in api.tools)
+    if _served.get("names") == names:
+        return
+    _served["names"] = names
+    try:
+        tools = [fmt(t, api.custom_serializer) for t in api.tools]
+    except Exception:  # a schema Ollama's own formatter can't take; not ours to fix
+        _LOGGER.debug("could not format the served tools", exc_info=True)
+        return
+    hass.async_add_executor_job(_write_json, hass.config.path(TOOLS_FILE), tools)
+
+
 async def async_install(hass) -> None:
     """Wrap the Ollama agent class once; a no-op if Ollama isn't loadable."""
     if _original:
@@ -178,6 +206,13 @@ async def async_install(hass) -> None:
     except ImportError:
         return
     Entity = module.OllamaConversationEntity
+    try:
+        entity_module = await hass.async_add_import_executor_job(
+            importlib.import_module, "homeassistant.components.ollama.entity"
+        )
+        _served["format"] = getattr(entity_module, "_format_tool", None)
+    except ImportError:
+        pass
     if not all(hasattr(Entity, a) for a in ("_async_handle_chat_log", "_trim_history")):
         _LOGGER.warning("Ollama agent changed shape; Jarvis grounding is off")
         return
@@ -208,6 +243,8 @@ async def async_install(hass) -> None:
             await _grounded(self, chat_log, structure)
         finally:
             self.subentry = original
+        if ours(self):
+            _dump_tools(self.hass, chat_log)
 
     async def _grounded(self, chat_log, structure=None):
         await loop(self, chat_log, structure)

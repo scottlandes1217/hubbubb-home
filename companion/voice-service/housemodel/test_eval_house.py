@@ -32,9 +32,11 @@ assert not should_promote({"score": 24, "hard": [{**miss, "prompt": "new"}]}, {"
 assert not should_promote({"score": 22, "hard": []}, {"score": 23, "hard": []})
 
 # Escalations with Claude's tool calls train those calls, not just its words.
+import dataset
 from dataset import trace_turns, traced_tools, ns
+dataset._FULL["HassTurnOff"] = "assist__homeassistant__HassTurnOff"
 turns = trace_turns([{"name": "HassTurnOff", "args": {"name": "path lights"}, "result": "{\"ok\": 1}"}])
-assert turns[0]["tool_calls"][0]["function"] == {"name": "assist__HassTurnOff", "arguments": {"name": "path lights"}}
+assert turns[0]["tool_calls"][0]["function"] == {"name": "assist__homeassistant__HassTurnOff", "arguments": {"name": "path lights"}}
 assert turns[1] == {"role": "tool", "content": "{\"ok\": 1}"}
 assert trace_turns(None) == [] and ns("hubbubb_home__x") == "hubbubb_home__x"
 extra = traced_tools([{"tools": [{"name": "hubbubb_home__fade_lights", "args": {"seconds": 10, "color": "purple"}}]}])
