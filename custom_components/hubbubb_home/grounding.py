@@ -20,9 +20,12 @@ of a two-turn window entirely.
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
+import json
 import logging
 import re
+from types import MappingProxyType
 
 from .const import DOMAIN
 
@@ -96,6 +99,58 @@ def ungrounded(content) -> bool:
     return bool(STATE.search(text)) and not tools
 
 
+# ponytail: phrase heuristic for "this needs planning". A chained request
+# that reads simple runs without thinking, as before; a long harmless one
+# costs a few seconds. Thinking adds ~5-10 s, so plain commands skip it.
+_ACTION = (r"(?:turn|switch|set|dim|brighten|play|pause|start|stop|open|close|"
+           r"lock|unlock|add|remove|make|put|change|cancel|remind|send|tell|"
+           r"text|call|move|fade|find|check)")
+CHAIN = re.compile(
+    r"\b(?:and then|then|after(?:wards| that)?|before|once|until|unless|if|"
+    r"every|each|while|as well as|and also)\b"
+    rf"|\b{_ACTION}\b.*\band\b.*\b{_ACTION}\b",
+    re.IGNORECASE,
+)
+
+
+def multi_step(text: str) -> bool:
+    """A request worth thinking about first: chained, conditional or long."""
+    text = (text or "").strip()
+    return bool(CHAIN.search(text)) or len(text.split()) >= 20
+
+
+def last_user_text(content) -> str:
+    for item in reversed(content):
+        if type(item).__name__ == "UserContent":
+            return item.content or ""
+    return ""
+
+
+def tool_trace(content, clip: int = 4000) -> list[dict]:
+    """The tool calls and results of the last turn, for training.
+
+    What Claude actually did when the local brain failed - the tool, its
+    arguments, and what came back - is the lesson; its spoken reply alone
+    teaches the local model to claim things without calling anything.
+    """
+    start = 0
+    for i, item in enumerate(content):
+        if type(item).__name__ == "UserContent":
+            start = i + 1
+    calls: dict[str, dict] = {}
+    for item in content[start:]:
+        kind = type(item).__name__
+        if kind == "AssistantContent":
+            for call in item.tool_calls or ():
+                calls[call.id] = {"name": call.tool_name,
+                                  "args": dict(call.tool_args or {}), "result": ""}
+        elif kind == "ToolResultContent" and item.tool_call_id in calls:
+            result = json.dumps(item.tool_result, default=str)
+            calls[item.tool_call_id]["result"] = (
+                result if len(result) <= clip else result[:clip] + "…")
+    return list(calls.values())
+
+
 def trim_by_turns(messages: list, turns: int) -> list:
     """System prompt + the last `turns` exchanges + the message in progress."""
     if turns < 1:
@@ -133,7 +188,28 @@ async def async_install(hass) -> None:
     def ours(entity) -> bool:
         return DOMAIN in (entity.subentry.data.get("llm_hass_api") or ())
 
+    def thinker(entity, data):
+        # The same model with think on, for this turn only: Ollama reads the
+        # subentry on every call. Qwen only - llama3.2 has no thinking mode.
+        model = str(data.get("model", "")).lower()
+        if data.get("think") or not ("qwen" in model or "jarvis-house" in model):
+            return None
+        return dataclasses.replace(
+            entity.subentry, data=MappingProxyType({**data, "think": True})
+        )
+
     async def grounded(self, chat_log, structure=None):
+        original = self.subentry
+        if ours(self) and multi_step(last_user_text(chat_log.content)):
+            if swapped := thinker(self, original.data):
+                _LOGGER.debug("thinking first: %r", last_user_text(chat_log.content))
+                self.subentry = swapped
+        try:
+            await _grounded(self, chat_log, structure)
+        finally:
+            self.subentry = original
+
+    async def _grounded(self, chat_log, structure=None):
         await loop(self, chat_log, structure)
         if structure is not None or not ours(self) or not ungrounded(chat_log.content):
             return

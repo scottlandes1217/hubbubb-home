@@ -2849,6 +2849,41 @@ def test_context_blocks_carry_the_last_few_minutes():
     assert block.endswith("- jarvis: idle")
 
 
+def test_multi_step_requests_get_thinking_and_claude_traces_are_kept():
+    from hubbubb_home.grounding import multi_step, tool_trace
+
+    assert multi_step("dim the kitchen to 30 percent then turn off the porch light")
+    assert multi_step("turn on the fan and set the heater to 72")
+    assert multi_step("if nobody is home turn everything off")
+    assert multi_step("slowly fade the hue string lights to purple over 10 seconds and keep them there all night long please jarvis")
+    assert not multi_step("turn off all lights")
+    assert not multi_step("turn on the kitchen and living room lights")
+    assert not multi_step("is the garage door open?")
+    assert not multi_step("")
+
+    class UserContent:
+        def __init__(self, content): self.content = content
+    class AssistantContent:
+        def __init__(self, tool_calls=None): self.tool_calls = tool_calls
+    class ToolResultContent:
+        def __init__(self, tool_call_id, tool_result):
+            self.tool_call_id, self.tool_result = tool_call_id, tool_result
+    call = lambda i, n, a: types.SimpleNamespace(id=i, tool_name=n, tool_args=a)
+
+    log = [UserContent("old"), AssistantContent([call("0", "assist__HassTurnOn", {})]),
+           ToolResultContent("0", {}),
+           UserContent("turn off the path lights"),
+           AssistantContent([call("1", "assist__HassTurnOff", {"name": "Path"}),
+                             call("2", "hubbubb_home__fade", {"seconds": 0})]),
+           ToolResultContent("1", {"success": True}), ToolResultContent("2", "x" * 50),
+           AssistantContent()]
+    assert tool_trace(log, clip=10) == [
+        {"name": "assist__HassTurnOff", "args": {"name": "Path"}, "result": '{"success"…'},
+        {"name": "hubbubb_home__fade", "args": {"seconds": 0}, "result": '"xxxxxxxxx…'},
+    ]
+    assert tool_trace([UserContent("hi"), AssistantContent()]) == []
+
+
 if __name__ == "__main__":
     passed = 0
     for name, fn in sorted(globals().items()):

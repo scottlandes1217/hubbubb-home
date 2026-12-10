@@ -49,6 +49,13 @@ def cases():
         rows = [r for r in map(json.loads, (l for l in pair_lines() if '"escalation"' in l))
                 if r.get("note") != "repeat"]  # repeats are not all real escalations
         out += [("escalate", r["prompt"], None) for r in rows[-5:] if r.get("prompt")]
+        # The local brain's own past mistakes, with the tool Claude used to fix
+        # them. These are trained on too, so they measure learning, not
+        # generalisation - the fixed suite above still guards that.
+        fixed = [r for r in map(json.loads, (l for l in pair_lines() if '"escalation"' in l))
+                 if r.get("prompt") and r.get("tools")]
+        out += [("tool", r["prompt"], r["tools"][0]["name"].split("__")[-1])
+                for r in fixed[-10:]]
     except (OSError, ValueError):
         pass
     return out
@@ -57,7 +64,8 @@ def cases():
 def score(kind, expected, content, calls):
     """(passed, hard_failure) for one reply. Pure: the testable part."""
     content = (content or "").strip()
-    names = [c["function"]["name"] for c in calls]
+    # Namespace-blind: the serving model sees "assist__HassTurnOn".
+    names = [c["function"]["name"].split("__")[-1] for c in calls]
     if SYNTAX.search(content):
         return False, "tool syntax in speech"
     if kind == "tool":
@@ -79,6 +87,15 @@ def score(kind, expected, content, calls):
     if kind == "escalate":
         return names == ["hand_to_companion"] or (not names and bool(content)), None
     raise ValueError(kind)
+
+
+def should_promote(cand, cur):
+    """A clean win: at least as good, and no hard failure the serving model
+    doesn't also have. Requiring zero hard failures outright kept a better
+    candidate (24 vs 23, 2026-11-25) out over a miss both models share."""
+    shared = {h["prompt"] for h in cur["hard"]}
+    new_hard = [h for h in cand["hard"] if h["prompt"] not in shared]
+    return not new_hard and cand["score"] >= cur["score"]
 
 
 def ask(model, prompt):
@@ -117,7 +134,7 @@ def main():
     candidate, current = sys.argv[1], sys.argv[2]
     suite = cases()
     cand, cur = run(candidate, suite), run(current, suite)
-    promote = not cand["hard"] and cand["score"] >= cur["score"]
+    promote = should_promote(cand, cur)
     print(json.dumps({"promote": promote, "candidate": cand, "current": cur}, indent=1))
     sys.exit(0 if promote else 1)
 

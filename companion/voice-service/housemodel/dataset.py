@@ -51,9 +51,22 @@ SYSTEM = (
     "again."
 )
 
+def ns(name):
+    """The name the serving model actually sees.
+
+    Home Assistant merges the agent's two LLM APIs and prefixes every tool
+    with its API's slug ("assist__HassTurnOff"). Training on bare names
+    taught the model tools that never appear in its real prompt.
+    """
+    if "__" in name:
+        return name
+    return f"assist__{name}" if name.startswith("Hass") or name == "GetLiveContext" \
+        else f"hubbubb_home__{name}"
+
+
 def _tool(name, desc, props, required):
     return {"type": "function", "function": {
-        "name": name, "description": desc,
+        "name": ns(name), "description": desc,
         "parameters": {"type": "object", "properties": props,
                        "required": required}}}
 
@@ -80,7 +93,7 @@ TOOLS = [
 def _call(_fn, **params):
     """The tool-call turn: empty content, the call is the whole turn."""
     return {"role": "assistant", "content": "", "tool_calls": [
-        {"type": "function", "function": {"name": _fn, "arguments": params}}]}
+        {"type": "function", "function": {"name": ns(_fn), "arguments": params}}]}
 
 
 def _say(text):
@@ -211,6 +224,47 @@ def plain_samples():
     return out
 
 
+def trace_turns(tools):
+    """Claude's tool calls from an escalation -> call / result turns."""
+    turns = []
+    for t in tools or ():
+        if not isinstance(t, dict) or not t.get("name"):
+            continue
+        turns.append(_call(t["name"], **(t.get("args") or {})))
+        turns.append({"role": "tool", "content": t.get("result") or "{}"})
+    return turns
+
+
+def traced_tools(rows):
+    """Schemas for any tool Claude used that TOOLS lacks, so the template
+    renders it. The argument types are read off the calls themselves."""
+    known = {t["function"]["name"] for t in TOOLS}
+    extra = {}
+    for row in rows:
+        for t in row.get("tools") or ():
+            name = ns(t.get("name", ""))
+            if not t.get("name") or name in known:
+                continue
+            props = extra.setdefault(name, {})
+            for key, value in (t.get("args") or {}).items():
+                kind = {bool: "boolean", int: "integer", float: "number",
+                        list: "array", dict: "object"}.get(type(value), "string")
+                props[key] = {"type": kind}
+    return [_tool(n, n.split("__")[-1].replace("_", " "), p, []) for n, p in extra.items()]
+
+
+def escalations():
+    rows = []
+    for line in pair_lines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("kind") == "escalation":
+            rows.append(row)
+    return rows
+
+
 def harvested_samples(names):
     """Escalations the companion logged: Claude's answer, or the handoff."""
     out = []
@@ -223,6 +277,11 @@ def harvested_samples(names):
         if pair.get("kind") != "escalation" or not prompt:
             continue
         response = (pair.get("response") or "").strip()
+        # What Claude actually called is the real lesson: those exact tool
+        # calls, their results, then its reply, which those results ground.
+        if traced := trace_turns(pair.get("tools")):
+            out.append(_convo(prompt, *traced, _say(response or "Done.")))
+            continue
         # ponytail: name match, not real state detection. Claude's answer to
         # "is the porch light on" is a snapshot; training on it teaches state
         # as fact (CURRICULUM lesson 1), so anything naming a device hands off.
@@ -237,6 +296,11 @@ def harvested_samples(names):
         else:
             out.append(_convo(prompt, _call("hand_to_companion", request=prompt)))
     return out
+
+
+# Every sample carries the same tool list, so tools only Claude has used so
+# far (a scene, a fade) are declared too; eval imports the extended list.
+TOOLS.extend(traced_tools(escalations()))
 
 
 def main():

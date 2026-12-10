@@ -22,6 +22,7 @@ import re
 import time
 
 from homeassistant.components import conversation
+from homeassistant.components.conversation.chat_log import DATA_CHAT_LOGS
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CALL_SERVICE, MATCH_ALL
 from homeassistant.core import Event, HomeAssistant, callback
@@ -29,7 +30,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.intent import IntentResponse, IntentResponseType
 
 from .companion import CompanionError
-from .grounding import leaked_tool_call, nothing_changed, same_request
+from .grounding import leaked_tool_call, nothing_changed, same_request, tool_trace
 from .const import (
     CONF_ACK,
     CONF_ANNOUNCE,
@@ -197,10 +198,15 @@ FIX_BRIEF = (
 PAIRS_FILE = "hubbubb_home_pairs.jsonl"
 
 
-def _append_pair(path: str, prompt: str, response: str) -> None:
-    """One training pair, in the companion's pairs.jsonl shape."""
+def _append_pair(path: str, prompt: str, response: str, tools: list) -> None:
+    """One training pair, in the companion's pairs.jsonl shape.
+
+    tools is what Claude called to do it (grounding.tool_trace) - the part
+    the local model actually has to learn.
+    """
     row = {"date": time.strftime("%Y-%m-%d"), "kind": "escalation",
-           "prompt": prompt, "response": response, "note": "repeat"}
+           "prompt": prompt, "response": response, "note": "repeat",
+           "tools": tools}
     with open(path, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(row) + "\n")
 
@@ -394,9 +400,11 @@ class FrontDoorConversationEntity(conversation.ConversationEntity):
         if result.response.response_type != IntentResponseType.ERROR and fixed:
             # The nightly house-model trainer reads this over the Samba mount:
             # a repeat is the clearest sign the local brain got it wrong.
+            logs = self.hass.data.get(DATA_CHAT_LOGS) or {}
+            log = logs.get(result.conversation_id)
             self.hass.async_add_executor_job(
                 _append_pair, self.hass.config.path(PAIRS_FILE),
-                user_input.text, fixed,
+                user_input.text, fixed, tool_trace(log.content) if log else [],
             )
         if (
             result.response.response_type != IntentResponseType.ERROR
