@@ -100,8 +100,10 @@ def ungrounded(content) -> bool:
 
 
 # ponytail: phrase heuristic for "this needs planning". A chained request
-# that reads simple runs without thinking, as before; a long harmless one
-# costs a few seconds. Thinking adds ~5-10 s, so plain commands skip it.
+# that reads simple runs without thinking, as before. Length alone is NOT a
+# trigger: on the live 15k-token prompt a thinking turn ran 88 s and 159 s
+# (2026-12-10), and the 159 s one - a 25-word complaint - is what wedged
+# the puck's speaker (voice-pe#643). Only real chains pay that cost.
 _ACTION = (r"(?:turn|switch|set|dim|brighten|play|pause|start|stop|open|close|"
            r"lock|unlock|add|remove|make|put|change|cancel|remind|send|tell|"
            r"text|call|move|fade|find|check)")
@@ -114,9 +116,9 @@ CHAIN = re.compile(
 
 
 def multi_step(text: str) -> bool:
-    """A request worth thinking about first: chained, conditional or long."""
+    """A request worth thinking about first: chained or conditional."""
     text = (text or "").strip()
-    return bool(CHAIN.search(text)) or len(text.split()) >= 20
+    return bool(CHAIN.search(text))
 
 
 def last_user_text(content) -> str:

@@ -2855,7 +2855,7 @@ def test_multi_step_requests_get_thinking_and_claude_traces_are_kept():
     assert multi_step("dim the kitchen to 30 percent then turn off the porch light")
     assert multi_step("turn on the fan and set the heater to 72")
     assert multi_step("if nobody is home turn everything off")
-    assert multi_step("slowly fade the hue string lights to purple over 10 seconds and keep them there all night long please jarvis")
+    assert not multi_step("You need to ask Claude why my heater is still running because it is now 70 degrees in there and the heater is still on.")
     assert not multi_step("turn off all lights")
     assert not multi_step("turn on the kitchen and living room lights")
     assert not multi_step("is the garage door open?")
