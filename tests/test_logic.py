@@ -189,6 +189,7 @@ from hubbubb_home.nightly import FindingsReport, _days  # noqa: E402
 from hubbubb_home.review import ReviewReport, parse_proposals  # noqa: E402
 from hubbubb_home.appletv import (  # noqa: E402
     DEFAULT_SHOW_SERVICES, _TEMPLATE, _match_source, decide_plan, pick_offer,
+    pick_show,
 )
 from hubbubb_home.companion import relevant_text  # noqa: E402
 from hubbubb_home.grounding import nothing_changed, same_request, trim_by_turns, ungrounded  # noqa: E402
@@ -2100,6 +2101,16 @@ def test_show_falls_back_to_prime_and_ignores_buy_and_rent():
     ]}
     assert pick_offer(node, DEFAULT_SHOW_SERVICES) == (
         "The Boys", "Prime Video", "aiv://aiv/watch?gti=3")
+
+
+def test_bare_play_is_a_show_only_on_an_exact_streaming_title():
+    bluey = {"content": {"title": "Bluey"}, "offers": [_offer("disneyplus")]}
+    assert pick_show(bluey, None, "bluey")[1] == "Disney"
+    assert pick_show(bluey, None, "blue") is None
+    # an artist by exactly that name keeps it music
+    assert pick_show(bluey, {"artistName": "Bluey"}, "bluey") is None
+    rent_only = {"content": {"title": "Hello"}, "offers": [_offer("netflix", "BUY")]}
+    assert pick_show(rent_only, None, "hello") is None
 
 
 def test_named_service_only_looks_there():

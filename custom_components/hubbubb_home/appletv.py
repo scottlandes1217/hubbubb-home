@@ -336,16 +336,25 @@ class WatchShowHandler(_AppLauncher):
                 intent_obj,
                 f"I couldn't find {show} on Netflix, Disney Plus or Prime.",
             )
+        return self._say(
+            intent_obj, self._start_show(hass, entity_id, room, hit)
+        )
+
+    @classmethod
+    def _start_show(
+        cls, hass: HomeAssistant, entity_id: str, room: str, hit: tuple
+    ) -> str:
+        """Send the title's link once the reply is spoken; the reply."""
         title, where_from, url = hit
         hass.async_create_task(
             _run_plan(
-                hass, entity_id, self._remote(hass, entity_id),
+                hass, entity_id, cls._remote(hass, entity_id),
                 {"kind": "show", "url": url},
             )
         )
         app = "Disney Plus" if where_from == "Disney" else where_from
         where = f" on the {room} Apple TV" if room else ""
-        return self._say(intent_obj, f"Playing {title} on {app}{where}.")
+        return f"Playing {title} on {app}{where}."
 
     @staticmethod
     async def _search(hass: HomeAssistant, show: str) -> dict | None:
@@ -361,6 +370,29 @@ class WatchShowHandler(_AppLauncher):
             _LOGGER.warning("JustWatch search failed: %s", err)
             return None
         return edges[0]["node"] if edges else None
+
+
+async def _none() -> None:
+    return None
+
+
+def _flat(text: str) -> str:
+    return "".join(c for c in text.lower() if c.isalnum())
+
+
+def pick_show(
+    node: dict | None, artist_hit: dict | None, term: str
+) -> tuple[str, str, str] | None:
+    """The show/movie a bare "play X" means, or None for music.
+
+    Only an exact title match that streams on Netflix, Disney or Prime -
+    and an exact artist name still wins ("play adele" is music).
+    """
+    if not node or _flat((node.get("content") or {}).get("title") or "") != _flat(term):
+        return None
+    if artist_hit and _flat(artist_hit.get("artistName", "")) == _flat(term):
+        return None
+    return pick_offer(node, DEFAULT_SHOW_SERVICES)
 
 
 def pick_offer(
@@ -419,10 +451,20 @@ class PlayMusicHandler(_AtvHandler):
         await hass.services.async_call(
             "media_player", "turn_on", {"entity_id": entity_id}, blocking=False
         )
-        artist_hit, song_hit = await asyncio.gather(
+        # A bare "play X" is music unless X is exactly a show or movie title
+        # on Netflix, Disney or Prime ("play bluey"), so look there too.
+        bare = not (song or wants_station)
+        artist_hit, song_hit, show_node = await asyncio.gather(
             self._search(hass, term, "musicArtist"),
             self._search(hass, term, "song"),
+            WatchShowHandler._search(hass, term) if bare else _none(),
         )
+        show = pick_show(show_node, artist_hit, term) if bare else None
+        if show:
+            return self._say(
+                intent_obj,
+                WatchShowHandler._start_show(hass, entity_id, room, show),
+            )
         plan = decide_plan(artist_hit, song_hit, term, bool(song), wants_station)
         if plan is None:
             return self._say(
@@ -668,6 +710,7 @@ intents:
           - "watch {atv_show} on the [{atv_room}] apple tv"
           - "watch {atv_show} on the {atv_room} tv"
           - "watch {atv_show}"
+          - "play [the] (movie|show|film|series) {atv_show}"
   HubbubbAtvPlayMusic:
     data:
       - sentences:
