@@ -586,7 +586,16 @@ async def _run_plan(
         return
 
     kind = plan.get("kind")
-    if kind == "song":
+    if kind == "show":
+        # A box just woken from standby reports itself on before it will
+        # take a link: the first open is dropped and the last app resumes.
+        # Not playing after a few seconds means open it again.
+        if not await playing(10):
+            try:
+                await open_url()
+            except Exception:  # noqa: BLE001
+                return
+    elif kind == "song":
         # tvOS never autoplays a song/album deep link. The album?i= link
         # opens the album page focused on Play; each "down" walks one track
         # row, so down x trackNumber + select plays exactly that track.
