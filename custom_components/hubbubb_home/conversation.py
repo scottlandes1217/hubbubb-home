@@ -26,6 +26,7 @@ from homeassistant.components.conversation.chat_log import DATA_CHAT_LOGS
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CALL_SERVICE, MATCH_ALL
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.intent import IntentResponse, IntentResponseType
 
@@ -502,7 +503,36 @@ class FrontDoorConversationEntity(conversation.ConversationEntity):
                 extra_system_prompt=user_input.extra_system_prompt,
             )
 
-        result = await converse(user_input.text, self._brain_ids.get(cid))
+        try:
+            result = await converse(user_input.text, self._brain_ids.get(cid))
+            failure = (result.response.speech.get("plain", {}).get("speech", "")
+                       if result.response.response_type == IntentResponseType.ERROR
+                       else None)
+        except (ValueError, HomeAssistantError) as err:
+            # ollama down when HA started: its agent never loads ("not found").
+            if not self.hass.states.get(FALLBACK_AGENT):
+                raise
+            result, failure = None, str(err)
+        if failure is not None and self.hass.states.get(FALLBACK_AGENT):
+            # The brain is unreachable (the nightly trainer stops ollama, for
+            # one); its error is no answer to read out. Claude answers instead.
+            _LOGGER.warning("brain failed (%s), %r went to %s",
+                            failure, user_input.text, FALLBACK_AGENT)
+            result = await conversation.async_converse(
+                hass=self.hass,
+                text=user_input.text,
+                conversation_id=None,
+                context=user_input.context,
+                language=user_input.language,
+                agent_id=FALLBACK_AGENT,
+                device_id=user_input.device_id,
+                satellite_id=user_input.satellite_id,
+            )
+            speech = result.response.speech.get("plain", {}).get("speech", "")
+            chat_log.async_add_assistant_content_without_tools(
+                conversation.AssistantContent(agent_id=self.entity_id, content=speech)
+            )
+            return result, False
         speech = result.response.speech.get("plain", {}).get("speech", "")
         if leaked_tool_call(speech):
             # The brain wrote its tool call as text, so nothing ran. Once more,
