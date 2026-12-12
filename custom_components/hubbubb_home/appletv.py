@@ -539,11 +539,17 @@ async def _run_plan(
         await asyncio.sleep(1)
     await asyncio.sleep(2)
 
+    was_asleep = False
     for _ in range(30):  # up to 15s for the box to finish waking
         state = hass.states.get(entity_id)
         if state and state.state not in ("off", "unavailable", "unknown"):
             break
+        was_asleep = True
         await asyncio.sleep(0.5)
+    if was_asleep and plan.get("kind") == "show":
+        # It reports itself on before it will take a link; one sent now
+        # is dropped and the last app resumes.
+        await asyncio.sleep(5)
 
     async def open_url() -> None:
         await hass.services.async_call(
@@ -587,10 +593,15 @@ async def _run_plan(
 
     kind = plan.get("kind")
     if kind == "show":
-        # A box just woken from standby reports itself on before it will
-        # take a link: the first open is dropped and the last app resumes.
-        # Not playing after a few seconds means open it again.
-        if not await playing(10):
+        if not plan["url"].startswith("https://"):
+            # App-scheme links (nflx://, aiv://) put up an "Open in ..."
+            # prompt; OK is focused. Netflix never reports playing, so
+            # there is no retry here - a second open would prompt again.
+            await asyncio.sleep(2)
+            await press("select")
+        elif not await playing(10):
+            # Universal links (Disney) open without a prompt; one dropped
+            # by a slow wake just gets sent again.
             try:
                 await open_url()
             except Exception:  # noqa: BLE001
