@@ -503,6 +503,28 @@ class FrontDoorConversationEntity(conversation.ConversationEntity):
             )
 
         result = await converse(user_input.text, self._brain_ids.get(cid))
+        if (result.response.response_type == IntentResponseType.ERROR
+                and self.hass.states.get(FALLBACK_AGENT)):
+            # The brain is unreachable (the nightly trainer stops ollama, for
+            # one); its error is no answer to read out. Claude answers instead.
+            _LOGGER.warning("brain failed (%s), %r went to %s",
+                            result.response.speech.get("plain", {}).get("speech", ""),
+                            user_input.text, FALLBACK_AGENT)
+            result = await conversation.async_converse(
+                hass=self.hass,
+                text=user_input.text,
+                conversation_id=None,
+                context=user_input.context,
+                language=user_input.language,
+                agent_id=FALLBACK_AGENT,
+                device_id=user_input.device_id,
+                satellite_id=user_input.satellite_id,
+            )
+            speech = result.response.speech.get("plain", {}).get("speech", "")
+            chat_log.async_add_assistant_content_without_tools(
+                conversation.AssistantContent(agent_id=self.entity_id, content=speech)
+            )
+            return result, False
         speech = result.response.speech.get("plain", {}).get("speech", "")
         if leaked_tool_call(speech):
             # The brain wrote its tool call as text, so nothing ran. Once more,
