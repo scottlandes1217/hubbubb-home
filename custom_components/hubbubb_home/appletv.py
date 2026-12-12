@@ -59,6 +59,30 @@ ITUNES_SEARCH = (
     "?media=music&entity={entity}&limit=1&term={term}"
 )
 
+# JustWatch's public catalog: which service streams a title, with the tvOS
+# deep link that opens it straight into that app's player.
+JUSTWATCH = "https://apis.justwatch.com/graphql"
+JUSTWATCH_QUERY = """query S($q: String!) {
+  popularTitles(country: US, first: 1, filter: {searchQuery: $q}) {
+    edges { node { content(country: US, language: "en") { title }
+      offers(country: US, platform: WEB) { monetizationType
+        package { technicalName } standardWebURL
+        deeplinkURL(platform: TVOS) } } }
+  }
+}"""
+# Spoken service (atv_service value) -> JustWatch package prefix. Order is
+# the search order when no service is named: Netflix, Disney, then Prime.
+SHOW_SERVICES = {
+    "Netflix": "netflix",
+    "Disney": "disneyplus",
+    "Prime Video": "amazon",
+    "Hulu": "hulu",
+    "Max": "max",
+    "Paramount": "paramountplus",
+    "Peacock": "peacock",
+}
+DEFAULT_SHOW_SERVICES = ("Netflix", "Disney", "Prime Video")
+
 
 def configured_entities(runtime) -> list[str]:
     return runtime.option(CONF_ATV, CONF_ATV_ENTITIES) or []
@@ -269,26 +293,102 @@ class OpenAppHandler(_AppLauncher):
 
 
 class WatchShowHandler(_AppLauncher):
-    """"Watch <show> on <service>" opens that streaming app.
+    """"Watch <show> [on <service>]" plays that title in its streaming app.
 
-    Deep-linking the title itself needs per-service catalog IDs no public
-    API provides, so the show name is heard and dropped; opening the right
-    app is the useful 90%.
+    JustWatch says where the title streams and hands back a tvOS deep link;
+    with no service named, Netflix, then Disney, then Prime are tried. A
+    named service that does not have the title still gets its app opened.
     """
 
     intent_type = INTENT_ATV_WATCH
     slot_schema = {
-        vol.Required("atv_service"): cv.string,
+        vol.Optional("atv_service"): cv.string,
         vol.Optional("atv_show"): cv.string,
         vol.Optional("atv_room"): cv.string,
     }
-    description = "Open a streaming service on an Apple TV"
+    description = (
+        "Play a show or movie on an Apple TV - found on Netflix, Disney+ "
+        "or Prime Video unless a service is named - or open a streaming app"
+    )
 
     async def async_handle(self, intent_obj: intent.Intent):
+        hass = intent_obj.hass
         slots = self.async_validate_slots(intent_obj.slots)
-        return await self._open(
-            intent_obj, slots, slots["atv_service"]["value"]
+        service = str(slots.get("atv_service", {}).get("value", "") or "")
+        show = str(slots.get("atv_show", {}).get("value", "") or "").strip()
+        if not show:
+            if not service:
+                return self._say(intent_obj, "What would you like to watch?")
+            return await self._open(intent_obj, slots, service)
+        try:
+            entity_id, room = self._resolve(hass, slots)
+        except ValueError as err:
+            return self._say(intent_obj, str(err))
+        await hass.services.async_call(
+            "media_player", "turn_on", {"entity_id": entity_id}, blocking=False
         )
+        wanted = (service,) if service else DEFAULT_SHOW_SERVICES
+        hit = pick_offer(await self._search(hass, show), wanted)
+        if hit is None:
+            if service:
+                return await self._open(intent_obj, slots, service)
+            return self._say(
+                intent_obj,
+                f"I couldn't find {show} on Netflix, Disney Plus or Prime.",
+            )
+        title, where_from, url = hit
+        hass.async_create_task(
+            _run_plan(
+                hass, entity_id, self._remote(hass, entity_id),
+                {"kind": "show", "url": url},
+            )
+        )
+        app = "Disney Plus" if where_from == "Disney" else where_from
+        where = f" on the {room} Apple TV" if room else ""
+        return self._say(intent_obj, f"Playing {title} on {app}{where}.")
+
+    @staticmethod
+    async def _search(hass: HomeAssistant, show: str) -> dict | None:
+        """JustWatch's top hit for the title, or None. Best-effort."""
+        session = async_get_clientsession(hass)
+        body = {"query": JUSTWATCH_QUERY, "variables": {"q": show}}
+        try:
+            async with asyncio.timeout(10):
+                resp = await session.post(JUSTWATCH, json=body)
+                payload = await resp.json(content_type=None)
+            edges = payload["data"]["popularTitles"]["edges"]
+        except Exception as err:  # noqa: BLE001 - catalog search is best-effort
+            _LOGGER.warning("JustWatch search failed: %s", err)
+            return None
+        return edges[0]["node"] if edges else None
+
+
+def pick_offer(
+    node: dict | None, services: tuple[str, ...]
+) -> tuple[str, str, str] | None:
+    """(title, service, url) for the first service streaming it, or None.
+
+    Only subscription/free offers count - a buy or rent link opens a
+    checkout, not the show. The tvOS deep link plays it; the web link only
+    opens the title page, so it is the fallback.
+    """
+    if not node:
+        return None
+    title = (node.get("content") or {}).get("title") or ""
+    offers = [
+        o for o in node.get("offers") or []
+        if o.get("monetizationType") in ("FLATRATE", "ADS", "FREE")
+    ]
+    for service in services:
+        prefix = SHOW_SERVICES.get(service)
+        if not prefix:
+            continue
+        for offer in offers:
+            tech = (offer.get("package") or {}).get("technicalName", "")
+            url = offer.get("deeplinkURL") or offer.get("standardWebURL")
+            if tech.startswith(prefix) and url:
+                return title, service, url
+    return None
 
 
 class PlayMusicHandler(_AtvHandler):
@@ -545,6 +645,9 @@ intents:
     data:
       - sentences:
           - "(watch|play) {atv_show} on {atv_service} [in the {atv_room}]"
+          - "watch {atv_show} on the [{atv_room}] apple tv"
+          - "watch {atv_show} on the {atv_room} tv"
+          - "watch {atv_show}"
   HubbubbAtvPlayMusic:
     data:
       - sentences:

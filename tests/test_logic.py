@@ -187,7 +187,9 @@ from hubbubb_home.eyes import gesture_allowed, mood_for, pet_message, valid_gest
 from hubbubb_home.timers import TimerPool  # noqa: E402
 from hubbubb_home.nightly import FindingsReport, _days  # noqa: E402
 from hubbubb_home.review import ReviewReport, parse_proposals  # noqa: E402
-from hubbubb_home.appletv import _TEMPLATE, _match_source, decide_plan  # noqa: E402
+from hubbubb_home.appletv import (  # noqa: E402
+    DEFAULT_SHOW_SERVICES, _TEMPLATE, _match_source, decide_plan, pick_offer,
+)
 from hubbubb_home.companion import relevant_text  # noqa: E402
 from hubbubb_home.grounding import nothing_changed, same_request, trim_by_turns, ungrounded  # noqa: E402
 
@@ -2071,6 +2073,39 @@ def test_station_request_seeds_from_the_song_otherwise():
 def test_no_hits_is_a_spoken_apology_not_a_crash():
     assert decide_plan(None, None, "xyzzy", song_said=False, station=False) is None
     assert decide_plan(None, None, "xyzzy", song_said=False, station=True) is None
+
+
+def _offer(tech, kind="FLATRATE", deep=None):
+    return {"monetizationType": kind, "package": {"technicalName": tech},
+            "standardWebURL": f"https://{tech}.example/title",
+            "deeplinkURL": deep}
+
+
+def test_show_prefers_netflix_then_disney_then_prime():
+    node = {"content": {"title": "Bluey"}, "offers": [
+        _offer("amazonprime", deep="aiv://aiv/watch?gti=1"),
+        _offer("disneyplus", deep="https://www.disneyplus.com/play/2"),
+    ]}
+    assert pick_offer(node, DEFAULT_SHOW_SERVICES) == (
+        "Bluey", "Disney", "https://www.disneyplus.com/play/2")
+    node["offers"].append(_offer("netflixbasicwithads", kind="ADS"))
+    assert pick_offer(node, DEFAULT_SHOW_SERVICES)[1:] == (
+        "Netflix", "https://netflixbasicwithads.example/title")
+
+
+def test_show_falls_back_to_prime_and_ignores_buy_and_rent():
+    node = {"content": {"title": "The Boys"}, "offers": [
+        _offer("netflix", kind="BUY"), _offer("disneyplus", kind="RENT"),
+        _offer("amazonprime", deep="aiv://aiv/watch?gti=3"),
+    ]}
+    assert pick_offer(node, DEFAULT_SHOW_SERVICES) == (
+        "The Boys", "Prime Video", "aiv://aiv/watch?gti=3")
+
+
+def test_named_service_only_looks_there():
+    node = {"content": {"title": "X"}, "offers": [_offer("netflix")]}
+    assert pick_offer(node, ("Disney",)) is None
+    assert pick_offer(None, DEFAULT_SHOW_SERVICES) is None
 
 
 def test_app_matching_forgives_spacing_case_and_plus():
