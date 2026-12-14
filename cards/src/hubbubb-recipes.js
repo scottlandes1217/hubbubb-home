@@ -17,15 +17,15 @@ console.info(`hubbubb-recipes ${BUILD}`);
 export const CATEGORIES = ["Breakfast", "Mains", "Soups", "Sides & Salads", "Snacks", "Desserts", "Drinks", "Other"];
 const ALL = "All";
 const TAB_HUE = {
-  [ALL]: "var(--ink)",
-  Breakfast: "#bf8a2b",
+  [ALL]: "#5a4636",
+  Breakfast: "#8f6012",
   Mains: "#a4452c",
-  Soups: "#c47335",
-  "Sides & Salads": "#6f8f5c",
-  Snacks: "#5f87a3",
-  Desserts: "#c26f86",
-  Drinks: "#7766a3",
-  Other: "#8c8072",
+  Soups: "#a3541c",
+  "Sides & Salads": "#4e6f3f",
+  Snacks: "#3d6887",
+  Desserts: "#a14563",
+  Drinks: "#5f4f8f",
+  Other: "#6b6052",
 };
 
 /* Textarea text -> one item per entry, blanks and list bullets dropped. */
@@ -565,6 +565,7 @@ class HubbubbRecipes extends LitElement {
       --rule: #dccfb8;
       --accent: #a4452c;
       --shadow: rgba(60, 40, 20, 0.18);
+      --tint: 100%; /* chapter colours used as text; dark pages lighten them */
       --serif: "EB Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       --display: "Fraunces", "Iowan Old Style", Georgia, serif;
       display: block;
@@ -590,6 +591,7 @@ class HubbubbRecipes extends LitElement {
       --rule: #4a3f34;
       --accent: #e08a68;
       --shadow: rgba(0, 0, 0, 0.5);
+      --tint: 58%;
     }
     button { font: inherit; color: inherit; }
     a { color: var(--accent); }
@@ -707,7 +709,7 @@ class HubbubbRecipes extends LitElement {
       padding: 9px 16px 14px;
       margin-bottom: -6px;
       border-radius: 10px 10px 0 0;
-      background: color-mix(in srgb, var(--hue) 88%, var(--paper));
+      background: color-mix(in srgb, var(--hue) 94%, var(--paper));
       color: #fffaf2;
       font-family: var(--display);
       font-size: 15px;
@@ -718,7 +720,6 @@ class HubbubbRecipes extends LitElement {
     }
     .tab:hover { transform: translateY(2px); }
     .tab.on { transform: none; background: var(--hue); box-shadow: 0 -2px 6px var(--shadow); }
-    .tab.none { opacity: 0.72; }
     .tab .n {
       font-family: var(--serif);
       font-size: 12px;
@@ -764,7 +765,7 @@ class HubbubbRecipes extends LitElement {
       font-variant: small-caps;
       letter-spacing: 0.12em;
       font-size: 15px;
-      color: var(--hue, var(--accent));
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       text-transform: lowercase;
     }
     .kicker.link { background: none; border: 0; padding: 0; cursor: pointer; }
@@ -796,7 +797,7 @@ class HubbubbRecipes extends LitElement {
       display: flex;
       align-items: center;
       gap: 14px;
-      color: var(--hue, var(--accent));
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       margin: 18px 0 26px;
       font-size: 18px;
     }
@@ -826,7 +827,7 @@ class HubbubbRecipes extends LitElement {
       display: grid;
       place-items: center;
       background: color-mix(in srgb, var(--hue) 14%, var(--paper));
-      color: color-mix(in srgb, var(--hue) 70%, var(--paper));
+      color: color-mix(in srgb, color-mix(in srgb, var(--hue) var(--tint), #fff) 70%, var(--paper));
       font-size: 20px;
     }
     .thumb::before { content: "❦"; }
@@ -861,7 +862,7 @@ class HubbubbRecipes extends LitElement {
       font-variant: small-caps;
       text-transform: lowercase;
       letter-spacing: 0.08em;
-      color: var(--hue);
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       margin-right: 6px;
     }
 
@@ -878,7 +879,7 @@ class HubbubbRecipes extends LitElement {
     .titlepage .rule-orn { width: 220px; margin: 14px 0; }
     .titlepage p { margin: 4px 0; font-style: italic; color: var(--ink-soft); }
     .titlepage .hint { font-size: 15px; margin-top: 18px; }
-    .orn.big { font-size: 56px; color: var(--hue); line-height: 1; margin-bottom: 14px; }
+    .orn.big { font-size: 56px; color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff); line-height: 1; margin-bottom: 14px; }
 
     /* ---- a recipe ---- */
     .recipe { animation: turn 0.35s ease; }
@@ -944,13 +945,13 @@ class HubbubbRecipes extends LitElement {
       flex: none;
       width: 13px;
       height: 13px;
-      border: 1.5px solid var(--hue);
+      border: 1.5px solid color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       border-radius: 50%;
       transform: translateY(1px);
       transition: background 0.15s ease;
     }
     .ingredients input:focus-visible + .box { outline: 2px solid var(--hue); outline-offset: 2px; }
-    .ingredients .got .box { background: var(--hue); }
+    .ingredients .got .box { background: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff); }
     .ingredients .got span:last-child { text-decoration: line-through; color: var(--ink-soft); }
     .method ol { list-style: none; counter-reset: step; margin: 0; padding: 0; }
     .method li {
@@ -965,7 +966,7 @@ class HubbubbRecipes extends LitElement {
       font-style: italic;
       font-size: 28px;
       line-height: 1;
-      color: var(--hue);
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
     }
     .method p { margin: 0; }
     .folio { text-align: center; color: var(--ink-soft); font-variant-numeric: oldstyle-nums; margin-top: 36px; font-size: 15px; }

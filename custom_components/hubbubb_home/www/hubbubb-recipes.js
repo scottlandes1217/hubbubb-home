@@ -1,9 +1,9 @@
-var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnPropertyDescriptors;var le=Object.getOwnPropertySymbols;var De=Object.prototype.hasOwnProperty,je=Object.prototype.propertyIsEnumerable;var F=(r,e,t)=>e in r?Ne(r,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):r[e]=t,x=(r,e)=>{for(var t in e||(e={}))De.call(e,t)&&F(r,t,e[t]);if(le)for(var t of le(e))je.call(e,t)&&F(r,t,e[t]);return r},_=(r,e)=>Le(r,He(e));var V=(r,e,t)=>F(r,typeof e!="symbol"?e+"":e,t);var q=globalThis,B=q.ShadowRoot&&(q.ShadyCSS===void 0||q.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,W=Symbol(),pe=new WeakMap,P=class{constructor(e,t,i){if(this._$cssResult$=!0,i!==W)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o,t=this.t;if(B&&e===void 0){let i=t!==void 0&&t.length===1;i&&(e=pe.get(t)),e===void 0&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),i&&pe.set(t,e))}return e}toString(){return this.cssText}},ce=r=>new P(typeof r=="string"?r:r+"",void 0,W),G=(r,...e)=>{let t=r.length===1?r[0]:e.reduce((i,s,o)=>i+(n=>{if(n._$cssResult$===!0)return n.cssText;if(typeof n=="number")return n;throw Error("Value passed to 'css' function must be a 'css' function result: "+n+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+r[o+1],r[0]);return new P(t,r,W)},he=(r,e)=>{if(B)r.adoptedStyleSheets=e.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(let t of e){let i=document.createElement("style"),s=q.litNonce;s!==void 0&&i.setAttribute("nonce",s),i.textContent=t.cssText,r.appendChild(i)}},Y=B?r=>r:r=>r instanceof CSSStyleSheet?(e=>{let t="";for(let i of e.cssRules)t+=i.cssText;return ce(t)})(r):r;var{is:qe,defineProperty:Be,getOwnPropertyDescriptor:Ie,getOwnPropertyNames:Fe,getOwnPropertySymbols:Ve,getPrototypeOf:We}=Object,$=globalThis,de=$.trustedTypes,Ge=de?de.emptyScript:"",K=$.reactiveElementPolyfillSupport,z=(r,e)=>r,Z={toAttribute(r,e){switch(e){case Boolean:r=r?Ge:null;break;case Object:case Array:r=r==null?r:JSON.stringify(r)}return r},fromAttribute(r,e){let t=r;switch(e){case Boolean:t=r!==null;break;case Number:t=r===null?null:Number(r);break;case Object:case Array:try{t=JSON.parse(r)}catch(i){t=null}}return t}},be=(r,e)=>!qe(r,e),ue={attribute:!0,type:String,converter:Z,reflect:!1,useDefault:!1,hasChanged:be},fe,ge;(fe=Symbol.metadata)!=null||(Symbol.metadata=Symbol("metadata")),(ge=$.litPropertyMetadata)!=null||($.litPropertyMetadata=new WeakMap);var m=class extends HTMLElement{static addInitializer(e){var t;this._$Ei(),((t=this.l)!=null?t:this.l=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=ue){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){let i=Symbol(),s=this.getPropertyDescriptor(e,i,t);s!==void 0&&Be(this.prototype,e,s)}}static getPropertyDescriptor(e,t,i){var n;let{get:s,set:o}=(n=Ie(this.prototype,e))!=null?n:{get(){return this[t]},set(l){this[t]=l}};return{get:s,set(l){let a=s==null?void 0:s.call(this);o==null||o.call(this,l),this.requestUpdate(e,a,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){var t;return(t=this.elementProperties.get(e))!=null?t:ue}static _$Ei(){if(this.hasOwnProperty(z("elementProperties")))return;let e=We(this);e.finalize(),e.l!==void 0&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(z("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(z("properties"))){let t=this.properties,i=[...Fe(t),...Ve(t)];for(let s of i)this.createProperty(s,t[s])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[i,s]of t)this.elementProperties.set(i,s)}this._$Eh=new Map;for(let[t,i]of this.elementProperties){let s=this._$Eu(t,i);s!==void 0&&this._$Eh.set(s,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let i=new Set(e.flat(1/0).reverse());for(let s of i)t.unshift(Y(s))}else e!==void 0&&t.push(Y(e));return t}static _$Eu(e,t){let i=t.attribute;return i===!1?void 0:typeof i=="string"?i:typeof e=="string"?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){var e;this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),(e=this.constructor.l)==null||e.forEach(t=>t(this))}addController(e){var t,i;((t=this._$EO)!=null?t:this._$EO=new Set).add(e),this.renderRoot!==void 0&&this.isConnected&&((i=e.hostConnected)==null||i.call(e))}removeController(e){var t;(t=this._$EO)==null||t.delete(e)}_$E_(){let e=new Map,t=this.constructor.elementProperties;for(let i of t.keys())this.hasOwnProperty(i)&&(e.set(i,this[i]),delete this[i]);e.size>0&&(this._$Ep=e)}createRenderRoot(){var t;let e=(t=this.shadowRoot)!=null?t:this.attachShadow(this.constructor.shadowRootOptions);return he(e,this.constructor.elementStyles),e}connectedCallback(){var e,t;(e=this.renderRoot)!=null||(this.renderRoot=this.createRenderRoot()),this.enableUpdating(!0),(t=this._$EO)==null||t.forEach(i=>{var s;return(s=i.hostConnected)==null?void 0:s.call(i)})}enableUpdating(e){}disconnectedCallback(){var e;(e=this._$EO)==null||e.forEach(t=>{var i;return(i=t.hostDisconnected)==null?void 0:i.call(t)})}attributeChangedCallback(e,t,i){this._$AK(e,i)}_$ET(e,t){var o;let i=this.constructor.elementProperties.get(e),s=this.constructor._$Eu(e,i);if(s!==void 0&&i.reflect===!0){let n=(((o=i.converter)==null?void 0:o.toAttribute)!==void 0?i.converter:Z).toAttribute(t,i.type);this._$Em=e,n==null?this.removeAttribute(s):this.setAttribute(s,n),this._$Em=null}}_$AK(e,t){var o,n,l;let i=this.constructor,s=i._$Eh.get(e);if(s!==void 0&&this._$Em!==s){let a=i.getPropertyOptions(s),h=typeof a.converter=="function"?{fromAttribute:a.converter}:((o=a.converter)==null?void 0:o.fromAttribute)!==void 0?a.converter:Z;this._$Em=s;let d=h.fromAttribute(t,a.type);this[s]=(l=d!=null?d:(n=this._$Ej)==null?void 0:n.get(s))!=null?l:d,this._$Em=null}}requestUpdate(e,t,i,s=!1,o){var n,l;if(e!==void 0){let a=this.constructor;if(s===!1&&(o=this[e]),i!=null||(i=a.getPropertyOptions(e)),!(((n=i.hasChanged)!=null?n:be)(o,t)||i.useDefault&&i.reflect&&o===((l=this._$Ej)==null?void 0:l.get(e))&&!this.hasAttribute(a._$Eu(e,i))))return;this.C(e,t,i)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(e,t,{useDefault:i,reflect:s,wrapped:o},n){var l,a,h;i&&!((l=this._$Ej)!=null?l:this._$Ej=new Map).has(e)&&(this._$Ej.set(e,(a=n!=null?n:t)!=null?a:this[e]),o!==!0||n!==void 0)||(this._$AL.has(e)||(this.hasUpdated||i||(t=void 0),this._$AL.set(e,t)),s===!0&&this._$Em!==e&&((h=this._$Eq)!=null?h:this._$Eq=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}let e=this.scheduleUpdate();return e!=null&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){var i,s;if(!this.isUpdatePending)return;if(!this.hasUpdated){if((i=this.renderRoot)!=null||(this.renderRoot=this.createRenderRoot()),this._$Ep){for(let[n,l]of this._$Ep)this[n]=l;this._$Ep=void 0}let o=this.constructor.elementProperties;if(o.size>0)for(let[n,l]of o){let{wrapped:a}=l,h=this[n];a!==!0||this._$AL.has(n)||h===void 0||this.C(n,void 0,l,h)}}let e=!1,t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),(s=this._$EO)==null||s.forEach(o=>{var n;return(n=o.hostUpdate)==null?void 0:n.call(o)}),this.update(t)):this._$EM()}catch(o){throw e=!1,this._$EM(),o}e&&this._$AE(t)}willUpdate(e){}_$AE(e){var t;(t=this._$EO)==null||t.forEach(i=>{var s;return(s=i.hostUpdated)==null?void 0:s.call(i)}),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&(this._$Eq=this._$Eq.forEach(t=>this._$ET(t,this[t]))),this._$EM()}updated(e){}firstUpdated(e){}},me;m.elementStyles=[],m.shadowRootOptions={mode:"open"},m[z("elementProperties")]=new Map,m[z("finalized")]=new Map,K==null||K({ReactiveElement:m}),((me=$.reactiveElementVersions)!=null?me:$.reactiveElementVersions=[]).push("2.1.2");var T=globalThis,xe=r=>r,I=T.trustedTypes,_e=I?I.createPolicy("lit-html",{createHTML:r=>r}):void 0,Se="$lit$",v=`lit$${Math.random().toFixed(9).slice(2)}$`,Ee="?"+v,Ye=`<${Ee}>`,A=document,M=()=>A.createComment(""),R=r=>r===null||typeof r!="object"&&typeof r!="function",re=Array.isArray,Ke=r=>re(r)||typeof(r==null?void 0:r[Symbol.iterator])=="function",J=`[ 	
-\f\r]`,U=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,$e=/-->/g,ve=/>/g,w=RegExp(`>|${J}(?:([^\\s"'>=/]+)(${J}*=${J}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`,"g"),ye=/'/g,we=/"/g,Ce=/^(?:script|style|textarea|title)$/i,ne=r=>(e,...t)=>({_$litType$:r,strings:e,values:t}),p=ne(1),pt=ne(2),ct=ne(3),S=Symbol.for("lit-noChange"),c=Symbol.for("lit-nothing"),ke=new WeakMap,k=A.createTreeWalker(A,129);function Oe(r,e){if(!re(r)||!r.hasOwnProperty("raw"))throw Error("invalid template strings array");return _e!==void 0?_e.createHTML(e):e}var Ze=(r,e)=>{let t=r.length-1,i=[],s,o=e===2?"<svg>":e===3?"<math>":"",n=U;for(let l=0;l<t;l++){let a=r[l],h,d,u=-1,g=0;for(;g<a.length&&(n.lastIndex=g,d=n.exec(a),d!==null);)g=n.lastIndex,n===U?d[1]==="!--"?n=$e:d[1]!==void 0?n=ve:d[2]!==void 0?(Ce.test(d[2])&&(s=RegExp("</"+d[2],"g")),n=w):d[3]!==void 0&&(n=w):n===w?d[0]===">"?(n=s!=null?s:U,u=-1):d[1]===void 0?u=-2:(u=n.lastIndex-d[2].length,h=d[1],n=d[3]===void 0?w:d[3]==='"'?we:ye):n===we||n===ye?n=w:n===$e||n===ve?n=U:(n=w,s=void 0);let b=n===w&&r[l+1].startsWith("/>")?" ":"";o+=n===U?a+Ye:u>=0?(i.push(h),a.slice(0,u)+Se+a.slice(u)+v+b):a+v+(u===-2?l:b)}return[Oe(r,o+(r[t]||"<?>")+(e===2?"</svg>":e===3?"</math>":"")),i]},N=class r{constructor({strings:e,_$litType$:t},i){let s;this.parts=[];let o=0,n=0,l=e.length-1,a=this.parts,[h,d]=Ze(e,t);if(this.el=r.createElement(h,i),k.currentNode=this.el.content,t===2||t===3){let u=this.el.content.firstChild;u.replaceWith(...u.childNodes)}for(;(s=k.nextNode())!==null&&a.length<l;){if(s.nodeType===1){if(s.hasAttributes())for(let u of s.getAttributeNames())if(u.endsWith(Se)){let g=d[n++],b=s.getAttribute(u).split(v),j=/([.?@])?(.*)/.exec(g);a.push({type:1,index:o,name:j[2],strings:b,ctor:j[1]==="."?ee:j[1]==="?"?te:j[1]==="@"?ie:O}),s.removeAttribute(u)}else u.startsWith(v)&&(a.push({type:6,index:o}),s.removeAttribute(u));if(Ce.test(s.tagName)){let u=s.textContent.split(v),g=u.length-1;if(g>0){s.textContent=I?I.emptyScript:"";for(let b=0;b<g;b++)s.append(u[b],M()),k.nextNode(),a.push({type:2,index:++o});s.append(u[g],M())}}}else if(s.nodeType===8)if(s.data===Ee)a.push({type:2,index:o});else{let u=-1;for(;(u=s.data.indexOf(v,u+1))!==-1;)a.push({type:7,index:o}),u+=v.length-1}o++}}static createElement(e,t){let i=A.createElement("template");return i.innerHTML=e,i}};function C(r,e,t=r,i){var n,l,a;if(e===S)return e;let s=i!==void 0?(n=t._$Co)==null?void 0:n[i]:t._$Cl,o=R(e)?void 0:e._$litDirective$;return(s==null?void 0:s.constructor)!==o&&((l=s==null?void 0:s._$AO)==null||l.call(s,!1),o===void 0?s=void 0:(s=new o(r),s._$AT(r,t,i)),i!==void 0?((a=t._$Co)!=null?a:t._$Co=[])[i]=s:t._$Cl=s),s!==void 0&&(e=C(r,s._$AS(r,e.values),s,i)),e}var Q=class{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){var h;let{el:{content:t},parts:i}=this._$AD,s=((h=e==null?void 0:e.creationScope)!=null?h:A).importNode(t,!0);k.currentNode=s;let o=k.nextNode(),n=0,l=0,a=i[0];for(;a!==void 0;){if(n===a.index){let d;a.type===2?d=new L(o,o.nextSibling,this,e):a.type===1?d=new a.ctor(o,a.name,a.strings,this,e):a.type===6&&(d=new se(o,this,e)),this._$AV.push(d),a=i[++l]}n!==(a==null?void 0:a.index)&&(o=k.nextNode(),n++)}return k.currentNode=A,s}p(e){let t=0;for(let i of this._$AV)i!==void 0&&(i.strings!==void 0?(i._$AI(e,i,t),t+=i.strings.length-2):i._$AI(e[t])),t++}},L=class r{get _$AU(){var e,t;return(t=(e=this._$AM)==null?void 0:e._$AU)!=null?t:this._$Cv}constructor(e,t,i,s){var o;this.type=2,this._$AH=c,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=i,this.options=s,this._$Cv=(o=s==null?void 0:s.isConnected)!=null?o:!0}get parentNode(){let e=this._$AA.parentNode,t=this._$AM;return t!==void 0&&(e==null?void 0:e.nodeType)===11&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=C(this,e,t),R(e)?e===c||e==null||e===""?(this._$AH!==c&&this._$AR(),this._$AH=c):e!==this._$AH&&e!==S&&this._(e):e._$litType$!==void 0?this.$(e):e.nodeType!==void 0?this.T(e):Ke(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==c&&R(this._$AH)?this._$AA.nextSibling.data=e:this.T(A.createTextNode(e)),this._$AH=e}$(e){var o;let{values:t,_$litType$:i}=e,s=typeof i=="number"?this._$AC(e):(i.el===void 0&&(i.el=N.createElement(Oe(i.h,i.h[0]),this.options)),i);if(((o=this._$AH)==null?void 0:o._$AD)===s)this._$AH.p(t);else{let n=new Q(s,this),l=n.u(this.options);n.p(t),this.T(l),this._$AH=n}}_$AC(e){let t=ke.get(e.strings);return t===void 0&&ke.set(e.strings,t=new N(e)),t}k(e){re(this._$AH)||(this._$AH=[],this._$AR());let t=this._$AH,i,s=0;for(let o of e)s===t.length?t.push(i=new r(this.O(M()),this.O(M()),this,this.options)):i=t[s],i._$AI(o),s++;s<t.length&&(this._$AR(i&&i._$AB.nextSibling,s),t.length=s)}_$AR(e=this._$AA.nextSibling,t){var i;for((i=this._$AP)==null?void 0:i.call(this,!1,!0,t);e!==this._$AB;){let s=xe(e).nextSibling;xe(e).remove(),e=s}}setConnected(e){var t;this._$AM===void 0&&(this._$Cv=e,(t=this._$AP)==null||t.call(this,e))}},O=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,i,s,o){this.type=1,this._$AH=c,this._$AN=void 0,this.element=e,this.name=t,this._$AM=s,this.options=o,i.length>2||i[0]!==""||i[1]!==""?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=c}_$AI(e,t=this,i,s){let o=this.strings,n=!1;if(o===void 0)e=C(this,e,t,0),n=!R(e)||e!==this._$AH&&e!==S,n&&(this._$AH=e);else{let l=e,a,h;for(e=o[0],a=0;a<o.length-1;a++)h=C(this,l[i+a],t,a),h===S&&(h=this._$AH[a]),n||(n=!R(h)||h!==this._$AH[a]),h===c?e=c:e!==c&&(e+=(h!=null?h:"")+o[a+1]),this._$AH[a]=h}n&&!s&&this.j(e)}j(e){e===c?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e!=null?e:"")}},ee=class extends O{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===c?void 0:e}},te=class extends O{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==c)}},ie=class extends O{constructor(e,t,i,s,o){super(e,t,i,s,o),this.type=5}_$AI(e,t=this){var n;if((e=(n=C(this,e,t,0))!=null?n:c)===S)return;let i=this._$AH,s=e===c&&i!==c||e.capture!==i.capture||e.once!==i.once||e.passive!==i.passive,o=e!==c&&(i===c||s);s&&this.element.removeEventListener(this.name,this,i),o&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){var t,i;typeof this._$AH=="function"?this._$AH.call((i=(t=this.options)==null?void 0:t.host)!=null?i:this.element,e):this._$AH.handleEvent(e)}},se=class{constructor(e,t,i){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(e){C(this,e)}};var X=T.litHtmlPolyfillSupport,Ae;X==null||X(N,L),((Ae=T.litHtmlVersions)!=null?Ae:T.litHtmlVersions=[]).push("3.3.3");var Pe=(r,e,t)=>{var o,n;let i=(o=t==null?void 0:t.renderBefore)!=null?o:e,s=i._$litPart$;if(s===void 0){let l=(n=t==null?void 0:t.renderBefore)!=null?n:null;i._$litPart$=s=new L(e.insertBefore(M(),l),l,void 0,t!=null?t:{})}return s._$AI(r),s};var E=globalThis,y=class extends m{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){var t,i;let e=super.createRenderRoot();return(i=(t=this.renderOptions).renderBefore)!=null||(t.renderBefore=e.firstChild),e}update(e){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=Pe(t,this.renderRoot,this.renderOptions)}connectedCallback(){var e;super.connectedCallback(),(e=this._$Do)==null||e.setConnected(!0)}disconnectedCallback(){var e;super.disconnectedCallback(),(e=this._$Do)==null||e.setConnected(!1)}render(){return S}},ze;y._$litElement$=!0,y.finalized=!0,(ze=E.litElementHydrateSupport)==null||ze.call(E,{LitElement:y});var oe=E.litElementPolyfillSupport;oe==null||oe({LitElement:y});var Ue;((Ue=E.litElementVersions)!=null?Ue:E.litElementVersions=[]).push("4.2.2");var Je=((new Error().stack||"").match(/\/(\d+\.\d+\.\d+)\//)||[])[1]||"dev";console.info(`hubbubb-recipes ${Je}`);var ae=["Breakfast","Mains","Soups","Sides & Salads","Snacks","Desserts","Drinks","Other"],f="All",H={[f]:"var(--ink)",Breakfast:"#bf8a2b",Mains:"#a4452c",Soups:"#c47335","Sides & Salads":"#6f8f5c",Snacks:"#5f87a3",Desserts:"#c26f86",Drinks:"#7766a3",Other:"#8c8072"},Te=r=>String(r||"").split(`
-`).map(e=>e.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim()).filter(Boolean),Me=(r,e,t=f)=>{let i=(e||"").trim().toLowerCase();return r.filter(o=>(t===f||(o.category||"Other")===t)&&(!i||o.title.toLowerCase().includes(i)||(o.ingredients||[]).some(n=>n.toLowerCase().includes(i)))).sort((o,n)=>o.title.localeCompare(n.title))},Xe=r=>[f,...ae.filter(e=>e!=="Other"||r.some(t=>(t.category||"Other")==="Other"))],Qe=r=>_(x({},r.id?{id:r.id}:{}),{title:(r.title||"").trim(),ingredients:Te(r.ingredients),steps:Te(r.steps),source:(r.source||"").trim(),category:r.category||"Other",image:(r.image||"").trim()}),et=r=>{let e=(String(r||"").match(/https?:\/\/[^\s)]+/)||[])[0];if(!e)return{text:String(r||"").trim()};try{return{url:e,host:new URL(e).hostname.replace(/^www\./,"")}}catch(t){return{text:r}}},tt=r=>({id:null,title:"",ingredients:"",steps:"",source:"",category:r,image:""}),Re=r=>r.target.style.display="none",it=r=>{let e=new Date(`${r}T12:00:00`);return isNaN(e)?r:e.toLocaleDateString(void 0,{month:"long",day:"numeric",year:"numeric"})},st="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&display=swap",D=class extends y{constructor(){super(),this._recipes=[],this._q="",this._tab=f,this._sel=null,this._form=null,this._err="",this._busy=!1,this._confirm=!1,this._find=null,this._got=new Set}connectedCallback(){if(super.connectedCallback(),!document.getElementById("hubbubb-cookbook-fonts")){let e=Object.assign(document.createElement("link"),{id:"hubbubb-cookbook-fonts",rel:"stylesheet",href:st});document.head.appendChild(e)}this._onVisible=()=>document.visibilityState==="visible"&&this._load(),document.addEventListener("visibilitychange",this._onVisible),this._unsub=this.hass.connection.subscribeEvents(()=>this._load(),"hubbubb_home_recipes"),this._load()}disconnectedCallback(){var e;document.removeEventListener("visibilitychange",this._onVisible),(e=this._unsub)==null||e.then(t=>t()).catch(()=>{}),super.disconnectedCallback()}updated(){var e,t;this.toggleAttribute("dark",!!((t=(e=this.hass)==null?void 0:e.themes)!=null&&t.darkMode))}async _call(e,t={}){let i=await this.hass.callWS({type:"call_service",domain:"hubbubb_home",service:e,service_data:t,return_response:!0});return(i==null?void 0:i.response)||{}}async _try(e){this._busy=!0,this._err="";try{return await e()}catch(t){this._err=(t==null?void 0:t.message)||String(t);return}finally{this._busy=!1}}async _load(){let e=await this._try(()=>this._call("recipe_list"));e&&(this._recipes=e.recipes||[])}get _current(){return this._recipes.find(e=>e.id===this._sel)||null}get _newCategory(){return this._tab===f?"Mains":this._tab}_pageOf(e){return Me(this._recipes,"").indexOf(e)+1}_close(){this._sel=null,this._form=null,this._find=null}_pickTab(e){this._tab=e,this._q="",this.narrow&&this._close()}_open(e){var t,i;this._sel=e.id,this._form=null,this._find=null,this._confirm=!1,this._got=new Set,(i=(t=this.renderRoot.querySelector(".right"))==null?void 0:t.scrollIntoView)==null||i.call(t,{block:"nearest"})}_edit(e){this._form=e?{id:e.id,title:e.title,ingredients:e.ingredients.join(`
-`),steps:e.steps.join(`
-`),source:e.source,category:e.category||"Other",image:e.image||""}:tt(this._newCategory),this._find=null,this._confirm=!1}_tick(e){let t=new Set(this._got);t.has(e)?t.delete(e):t.add(e),this._got=t}async _search(){let e=this._find.q.trim();if(!e)return;this._find=_(x({},this._find),{results:null,open:null});let t=await this._try(()=>this._call("recipe_web",{query:e}));this._find&&(this._find=_(x({},this._find),{results:(t==null?void 0:t.recipes)||[],searched:t?e:""}))}async _add(e){let{title:t,ingredients:i,steps:s,source:o,image:n}=e,l=this._find.category,a=await this._try(()=>this._call("recipe_save",{title:t,ingredients:i,steps:s,source:o,category:l,image:n}));a&&(await this._load(),this._find=null,this._sel=a.recipe.id)}async _save(){let e=Qe(this._form);if(!e.title)return this._err="Give it a title.";let t=await this._try(()=>this._call("recipe_save",e));t&&(await this._load(),this._sel=t.recipe.id,this._form=null)}async _delete(e){if(!this._confirm)return this._confirm=!0;await this._try(()=>this._call("recipe_delete",{id:e.id}))&&(this._sel=null,this._confirm=!1,await this._load())}_set(e){return t=>this._form=_(x({},this._form),{[e]:t.target.value})}render(){let e=Xe(this._recipes),t=H[this._tab],i=this._current||this._form||this._find,s=!this.narrow||!i,o=!this.narrow||i;return p`
+var Nt=Object.defineProperty,Lt=Object.defineProperties;var Ht=Object.getOwnPropertyDescriptors;var lt=Object.getOwnPropertySymbols;var Dt=Object.prototype.hasOwnProperty,jt=Object.prototype.propertyIsEnumerable;var F=(r,t,e)=>t in r?Nt(r,t,{enumerable:!0,configurable:!0,writable:!0,value:e}):r[t]=e,b=(r,t)=>{for(var e in t||(t={}))Dt.call(t,e)&&F(r,e,t[e]);if(lt)for(var e of lt(t))jt.call(t,e)&&F(r,e,t[e]);return r},_=(r,t)=>Lt(r,Ht(t));var V=(r,t,e)=>F(r,typeof t!="symbol"?t+"":t,e);var q=globalThis,B=q.ShadowRoot&&(q.ShadyCSS===void 0||q.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,W=Symbol(),pt=new WeakMap,P=class{constructor(t,e,i){if(this._$cssResult$=!0,i!==W)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o,e=this.t;if(B&&t===void 0){let i=e!==void 0&&e.length===1;i&&(t=pt.get(e)),t===void 0&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),i&&pt.set(e,t))}return t}toString(){return this.cssText}},ct=r=>new P(typeof r=="string"?r:r+"",void 0,W),G=(r,...t)=>{let e=r.length===1?r[0]:t.reduce((i,s,o)=>i+(n=>{if(n._$cssResult$===!0)return n.cssText;if(typeof n=="number")return n;throw Error("Value passed to 'css' function must be a 'css' function result: "+n+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+r[o+1],r[0]);return new P(e,r,W)},ht=(r,t)=>{if(B)r.adoptedStyleSheets=t.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let e of t){let i=document.createElement("style"),s=q.litNonce;s!==void 0&&i.setAttribute("nonce",s),i.textContent=e.cssText,r.appendChild(i)}},Y=B?r=>r:r=>r instanceof CSSStyleSheet?(t=>{let e="";for(let i of t.cssRules)e+=i.cssText;return ct(e)})(r):r;var{is:qt,defineProperty:Bt,getOwnPropertyDescriptor:It,getOwnPropertyNames:Ft,getOwnPropertySymbols:Vt,getPrototypeOf:Wt}=Object,$=globalThis,dt=$.trustedTypes,Gt=dt?dt.emptyScript:"",K=$.reactiveElementPolyfillSupport,z=(r,t)=>r,Z={toAttribute(r,t){switch(t){case Boolean:r=r?Gt:null;break;case Object:case Array:r=r==null?r:JSON.stringify(r)}return r},fromAttribute(r,t){let e=r;switch(t){case Boolean:e=r!==null;break;case Number:e=r===null?null:Number(r);break;case Object:case Array:try{e=JSON.parse(r)}catch(i){e=null}}return e}},xt=(r,t)=>!qt(r,t),ut={attribute:!0,type:String,converter:Z,reflect:!1,useDefault:!1,hasChanged:xt},ft,gt;(ft=Symbol.metadata)!=null||(Symbol.metadata=Symbol("metadata")),(gt=$.litPropertyMetadata)!=null||($.litPropertyMetadata=new WeakMap);var m=class extends HTMLElement{static addInitializer(t){var e;this._$Ei(),((e=this.l)!=null?e:this.l=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=ut){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){let i=Symbol(),s=this.getPropertyDescriptor(t,i,e);s!==void 0&&Bt(this.prototype,t,s)}}static getPropertyDescriptor(t,e,i){var n;let{get:s,set:o}=(n=It(this.prototype,t))!=null?n:{get(){return this[e]},set(l){this[e]=l}};return{get:s,set(l){let a=s==null?void 0:s.call(this);o==null||o.call(this,l),this.requestUpdate(t,a,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){var e;return(e=this.elementProperties.get(t))!=null?e:ut}static _$Ei(){if(this.hasOwnProperty(z("elementProperties")))return;let t=Wt(this);t.finalize(),t.l!==void 0&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(z("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(z("properties"))){let e=this.properties,i=[...Ft(e),...Vt(e)];for(let s of i)this.createProperty(s,e[s])}let t=this[Symbol.metadata];if(t!==null){let e=litPropertyMetadata.get(t);if(e!==void 0)for(let[i,s]of e)this.elementProperties.set(i,s)}this._$Eh=new Map;for(let[e,i]of this.elementProperties){let s=this._$Eu(e,i);s!==void 0&&this._$Eh.set(s,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){let e=[];if(Array.isArray(t)){let i=new Set(t.flat(1/0).reverse());for(let s of i)e.unshift(Y(s))}else t!==void 0&&e.push(Y(t));return e}static _$Eu(t,e){let i=e.attribute;return i===!1?void 0:typeof i=="string"?i:typeof t=="string"?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){var t;this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),(t=this.constructor.l)==null||t.forEach(e=>e(this))}addController(t){var e,i;((e=this._$EO)!=null?e:this._$EO=new Set).add(t),this.renderRoot!==void 0&&this.isConnected&&((i=t.hostConnected)==null||i.call(t))}removeController(t){var e;(e=this._$EO)==null||e.delete(t)}_$E_(){let t=new Map,e=this.constructor.elementProperties;for(let i of e.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t)}createRenderRoot(){var e;let t=(e=this.shadowRoot)!=null?e:this.attachShadow(this.constructor.shadowRootOptions);return ht(t,this.constructor.elementStyles),t}connectedCallback(){var t,e;(t=this.renderRoot)!=null||(this.renderRoot=this.createRenderRoot()),this.enableUpdating(!0),(e=this._$EO)==null||e.forEach(i=>{var s;return(s=i.hostConnected)==null?void 0:s.call(i)})}enableUpdating(t){}disconnectedCallback(){var t;(t=this._$EO)==null||t.forEach(e=>{var i;return(i=e.hostDisconnected)==null?void 0:i.call(e)})}attributeChangedCallback(t,e,i){this._$AK(t,i)}_$ET(t,e){var o;let i=this.constructor.elementProperties.get(t),s=this.constructor._$Eu(t,i);if(s!==void 0&&i.reflect===!0){let n=(((o=i.converter)==null?void 0:o.toAttribute)!==void 0?i.converter:Z).toAttribute(e,i.type);this._$Em=t,n==null?this.removeAttribute(s):this.setAttribute(s,n),this._$Em=null}}_$AK(t,e){var o,n,l;let i=this.constructor,s=i._$Eh.get(t);if(s!==void 0&&this._$Em!==s){let a=i.getPropertyOptions(s),h=typeof a.converter=="function"?{fromAttribute:a.converter}:((o=a.converter)==null?void 0:o.fromAttribute)!==void 0?a.converter:Z;this._$Em=s;let d=h.fromAttribute(e,a.type);this[s]=(l=d!=null?d:(n=this._$Ej)==null?void 0:n.get(s))!=null?l:d,this._$Em=null}}requestUpdate(t,e,i,s=!1,o){var n,l;if(t!==void 0){let a=this.constructor;if(s===!1&&(o=this[t]),i!=null||(i=a.getPropertyOptions(t)),!(((n=i.hasChanged)!=null?n:xt)(o,e)||i.useDefault&&i.reflect&&o===((l=this._$Ej)==null?void 0:l.get(t))&&!this.hasAttribute(a._$Eu(t,i))))return;this.C(t,e,i)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(t,e,{useDefault:i,reflect:s,wrapped:o},n){var l,a,h;i&&!((l=this._$Ej)!=null?l:this._$Ej=new Map).has(t)&&(this._$Ej.set(t,(a=n!=null?n:e)!=null?a:this[t]),o!==!0||n!==void 0)||(this._$AL.has(t)||(this.hasUpdated||i||(e=void 0),this._$AL.set(t,e)),s===!0&&this._$Em!==t&&((h=this._$Eq)!=null?h:this._$Eq=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let t=this.scheduleUpdate();return t!=null&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){var i,s;if(!this.isUpdatePending)return;if(!this.hasUpdated){if((i=this.renderRoot)!=null||(this.renderRoot=this.createRenderRoot()),this._$Ep){for(let[n,l]of this._$Ep)this[n]=l;this._$Ep=void 0}let o=this.constructor.elementProperties;if(o.size>0)for(let[n,l]of o){let{wrapped:a}=l,h=this[n];a!==!0||this._$AL.has(n)||h===void 0||this.C(n,void 0,l,h)}}let t=!1,e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),(s=this._$EO)==null||s.forEach(o=>{var n;return(n=o.hostUpdate)==null?void 0:n.call(o)}),this.update(e)):this._$EM()}catch(o){throw t=!1,this._$EM(),o}t&&this._$AE(e)}willUpdate(t){}_$AE(t){var e;(e=this._$EO)==null||e.forEach(i=>{var s;return(s=i.hostUpdated)==null?void 0:s.call(i)}),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&(this._$Eq=this._$Eq.forEach(e=>this._$ET(e,this[e]))),this._$EM()}updated(t){}firstUpdated(t){}},mt;m.elementStyles=[],m.shadowRootOptions={mode:"open"},m[z("elementProperties")]=new Map,m[z("finalized")]=new Map,K==null||K({ReactiveElement:m}),((mt=$.reactiveElementVersions)!=null?mt:$.reactiveElementVersions=[]).push("2.1.2");var T=globalThis,bt=r=>r,I=T.trustedTypes,_t=I?I.createPolicy("lit-html",{createHTML:r=>r}):void 0,St="$lit$",v=`lit$${Math.random().toFixed(9).slice(2)}$`,Et="?"+v,Yt=`<${Et}>`,A=document,M=()=>A.createComment(""),R=r=>r===null||typeof r!="object"&&typeof r!="function",rt=Array.isArray,Kt=r=>rt(r)||typeof(r==null?void 0:r[Symbol.iterator])=="function",J=`[ 	
+\f\r]`,U=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,$t=/-->/g,vt=/>/g,w=RegExp(`>|${J}(?:([^\\s"'>=/]+)(${J}*=${J}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`,"g"),yt=/'/g,wt=/"/g,Ct=/^(?:script|style|textarea|title)$/i,nt=r=>(t,...e)=>({_$litType$:r,strings:t,values:e}),p=nt(1),pe=nt(2),ce=nt(3),S=Symbol.for("lit-noChange"),c=Symbol.for("lit-nothing"),kt=new WeakMap,k=A.createTreeWalker(A,129);function Ot(r,t){if(!rt(r)||!r.hasOwnProperty("raw"))throw Error("invalid template strings array");return _t!==void 0?_t.createHTML(t):t}var Zt=(r,t)=>{let e=r.length-1,i=[],s,o=t===2?"<svg>":t===3?"<math>":"",n=U;for(let l=0;l<e;l++){let a=r[l],h,d,u=-1,g=0;for(;g<a.length&&(n.lastIndex=g,d=n.exec(a),d!==null);)g=n.lastIndex,n===U?d[1]==="!--"?n=$t:d[1]!==void 0?n=vt:d[2]!==void 0?(Ct.test(d[2])&&(s=RegExp("</"+d[2],"g")),n=w):d[3]!==void 0&&(n=w):n===w?d[0]===">"?(n=s!=null?s:U,u=-1):d[1]===void 0?u=-2:(u=n.lastIndex-d[2].length,h=d[1],n=d[3]===void 0?w:d[3]==='"'?wt:yt):n===wt||n===yt?n=w:n===$t||n===vt?n=U:(n=w,s=void 0);let x=n===w&&r[l+1].startsWith("/>")?" ":"";o+=n===U?a+Yt:u>=0?(i.push(h),a.slice(0,u)+St+a.slice(u)+v+x):a+v+(u===-2?l:x)}return[Ot(r,o+(r[e]||"<?>")+(t===2?"</svg>":t===3?"</math>":"")),i]},N=class r{constructor({strings:t,_$litType$:e},i){let s;this.parts=[];let o=0,n=0,l=t.length-1,a=this.parts,[h,d]=Zt(t,e);if(this.el=r.createElement(h,i),k.currentNode=this.el.content,e===2||e===3){let u=this.el.content.firstChild;u.replaceWith(...u.childNodes)}for(;(s=k.nextNode())!==null&&a.length<l;){if(s.nodeType===1){if(s.hasAttributes())for(let u of s.getAttributeNames())if(u.endsWith(St)){let g=d[n++],x=s.getAttribute(u).split(v),j=/([.?@])?(.*)/.exec(g);a.push({type:1,index:o,name:j[2],strings:x,ctor:j[1]==="."?tt:j[1]==="?"?et:j[1]==="@"?it:O}),s.removeAttribute(u)}else u.startsWith(v)&&(a.push({type:6,index:o}),s.removeAttribute(u));if(Ct.test(s.tagName)){let u=s.textContent.split(v),g=u.length-1;if(g>0){s.textContent=I?I.emptyScript:"";for(let x=0;x<g;x++)s.append(u[x],M()),k.nextNode(),a.push({type:2,index:++o});s.append(u[g],M())}}}else if(s.nodeType===8)if(s.data===Et)a.push({type:2,index:o});else{let u=-1;for(;(u=s.data.indexOf(v,u+1))!==-1;)a.push({type:7,index:o}),u+=v.length-1}o++}}static createElement(t,e){let i=A.createElement("template");return i.innerHTML=t,i}};function C(r,t,e=r,i){var n,l,a;if(t===S)return t;let s=i!==void 0?(n=e._$Co)==null?void 0:n[i]:e._$Cl,o=R(t)?void 0:t._$litDirective$;return(s==null?void 0:s.constructor)!==o&&((l=s==null?void 0:s._$AO)==null||l.call(s,!1),o===void 0?s=void 0:(s=new o(r),s._$AT(r,e,i)),i!==void 0?((a=e._$Co)!=null?a:e._$Co=[])[i]=s:e._$Cl=s),s!==void 0&&(t=C(r,s._$AS(r,t.values),s,i)),t}var Q=class{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){var h;let{el:{content:e},parts:i}=this._$AD,s=((h=t==null?void 0:t.creationScope)!=null?h:A).importNode(e,!0);k.currentNode=s;let o=k.nextNode(),n=0,l=0,a=i[0];for(;a!==void 0;){if(n===a.index){let d;a.type===2?d=new L(o,o.nextSibling,this,t):a.type===1?d=new a.ctor(o,a.name,a.strings,this,t):a.type===6&&(d=new st(o,this,t)),this._$AV.push(d),a=i[++l]}n!==(a==null?void 0:a.index)&&(o=k.nextNode(),n++)}return k.currentNode=A,s}p(t){let e=0;for(let i of this._$AV)i!==void 0&&(i.strings!==void 0?(i._$AI(t,i,e),e+=i.strings.length-2):i._$AI(t[e])),e++}},L=class r{get _$AU(){var t,e;return(e=(t=this._$AM)==null?void 0:t._$AU)!=null?e:this._$Cv}constructor(t,e,i,s){var o;this.type=2,this._$AH=c,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=i,this.options=s,this._$Cv=(o=s==null?void 0:s.isConnected)!=null?o:!0}get parentNode(){let t=this._$AA.parentNode,e=this._$AM;return e!==void 0&&(t==null?void 0:t.nodeType)===11&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=C(this,t,e),R(t)?t===c||t==null||t===""?(this._$AH!==c&&this._$AR(),this._$AH=c):t!==this._$AH&&t!==S&&this._(t):t._$litType$!==void 0?this.$(t):t.nodeType!==void 0?this.T(t):Kt(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==c&&R(this._$AH)?this._$AA.nextSibling.data=t:this.T(A.createTextNode(t)),this._$AH=t}$(t){var o;let{values:e,_$litType$:i}=t,s=typeof i=="number"?this._$AC(t):(i.el===void 0&&(i.el=N.createElement(Ot(i.h,i.h[0]),this.options)),i);if(((o=this._$AH)==null?void 0:o._$AD)===s)this._$AH.p(e);else{let n=new Q(s,this),l=n.u(this.options);n.p(e),this.T(l),this._$AH=n}}_$AC(t){let e=kt.get(t.strings);return e===void 0&&kt.set(t.strings,e=new N(t)),e}k(t){rt(this._$AH)||(this._$AH=[],this._$AR());let e=this._$AH,i,s=0;for(let o of t)s===e.length?e.push(i=new r(this.O(M()),this.O(M()),this,this.options)):i=e[s],i._$AI(o),s++;s<e.length&&(this._$AR(i&&i._$AB.nextSibling,s),e.length=s)}_$AR(t=this._$AA.nextSibling,e){var i;for((i=this._$AP)==null?void 0:i.call(this,!1,!0,e);t!==this._$AB;){let s=bt(t).nextSibling;bt(t).remove(),t=s}}setConnected(t){var e;this._$AM===void 0&&(this._$Cv=t,(e=this._$AP)==null||e.call(this,t))}},O=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,i,s,o){this.type=1,this._$AH=c,this._$AN=void 0,this.element=t,this.name=e,this._$AM=s,this.options=o,i.length>2||i[0]!==""||i[1]!==""?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=c}_$AI(t,e=this,i,s){let o=this.strings,n=!1;if(o===void 0)t=C(this,t,e,0),n=!R(t)||t!==this._$AH&&t!==S,n&&(this._$AH=t);else{let l=t,a,h;for(t=o[0],a=0;a<o.length-1;a++)h=C(this,l[i+a],e,a),h===S&&(h=this._$AH[a]),n||(n=!R(h)||h!==this._$AH[a]),h===c?t=c:t!==c&&(t+=(h!=null?h:"")+o[a+1]),this._$AH[a]=h}n&&!s&&this.j(t)}j(t){t===c?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t!=null?t:"")}},tt=class extends O{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===c?void 0:t}},et=class extends O{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==c)}},it=class extends O{constructor(t,e,i,s,o){super(t,e,i,s,o),this.type=5}_$AI(t,e=this){var n;if((t=(n=C(this,t,e,0))!=null?n:c)===S)return;let i=this._$AH,s=t===c&&i!==c||t.capture!==i.capture||t.once!==i.once||t.passive!==i.passive,o=t!==c&&(i===c||s);s&&this.element.removeEventListener(this.name,this,i),o&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){var e,i;typeof this._$AH=="function"?this._$AH.call((i=(e=this.options)==null?void 0:e.host)!=null?i:this.element,t):this._$AH.handleEvent(t)}},st=class{constructor(t,e,i){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(t){C(this,t)}};var X=T.litHtmlPolyfillSupport,At;X==null||X(N,L),((At=T.litHtmlVersions)!=null?At:T.litHtmlVersions=[]).push("3.3.3");var Pt=(r,t,e)=>{var o,n;let i=(o=e==null?void 0:e.renderBefore)!=null?o:t,s=i._$litPart$;if(s===void 0){let l=(n=e==null?void 0:e.renderBefore)!=null?n:null;i._$litPart$=s=new L(t.insertBefore(M(),l),l,void 0,e!=null?e:{})}return s._$AI(r),s};var E=globalThis,y=class extends m{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){var e,i;let t=super.createRenderRoot();return(i=(e=this.renderOptions).renderBefore)!=null||(e.renderBefore=t.firstChild),t}update(t){let e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=Pt(e,this.renderRoot,this.renderOptions)}connectedCallback(){var t;super.connectedCallback(),(t=this._$Do)==null||t.setConnected(!0)}disconnectedCallback(){var t;super.disconnectedCallback(),(t=this._$Do)==null||t.setConnected(!1)}render(){return S}},zt;y._$litElement$=!0,y.finalized=!0,(zt=E.litElementHydrateSupport)==null||zt.call(E,{LitElement:y});var ot=E.litElementPolyfillSupport;ot==null||ot({LitElement:y});var Ut;((Ut=E.litElementVersions)!=null?Ut:E.litElementVersions=[]).push("4.2.2");var Jt=((new Error().stack||"").match(/\/(\d+\.\d+\.\d+)\//)||[])[1]||"dev";console.info(`hubbubb-recipes ${Jt}`);var at=["Breakfast","Mains","Soups","Sides & Salads","Snacks","Desserts","Drinks","Other"],f="All",H={[f]:"#5a4636",Breakfast:"#8f6012",Mains:"#a4452c",Soups:"#a3541c","Sides & Salads":"#4e6f3f",Snacks:"#3d6887",Desserts:"#a14563",Drinks:"#5f4f8f",Other:"#6b6052"},Tt=r=>String(r||"").split(`
+`).map(t=>t.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim()).filter(Boolean),Mt=(r,t,e=f)=>{let i=(t||"").trim().toLowerCase();return r.filter(o=>(e===f||(o.category||"Other")===e)&&(!i||o.title.toLowerCase().includes(i)||(o.ingredients||[]).some(n=>n.toLowerCase().includes(i)))).sort((o,n)=>o.title.localeCompare(n.title))},Xt=r=>[f,...at.filter(t=>t!=="Other"||r.some(e=>(e.category||"Other")==="Other"))],Qt=r=>_(b({},r.id?{id:r.id}:{}),{title:(r.title||"").trim(),ingredients:Tt(r.ingredients),steps:Tt(r.steps),source:(r.source||"").trim(),category:r.category||"Other",image:(r.image||"").trim()}),te=r=>{let t=(String(r||"").match(/https?:\/\/[^\s)]+/)||[])[0];if(!t)return{text:String(r||"").trim()};try{return{url:t,host:new URL(t).hostname.replace(/^www\./,"")}}catch(e){return{text:r}}},ee=r=>({id:null,title:"",ingredients:"",steps:"",source:"",category:r,image:""}),Rt=r=>r.target.style.display="none",ie=r=>{let t=new Date(`${r}T12:00:00`);return isNaN(t)?r:t.toLocaleDateString(void 0,{month:"long",day:"numeric",year:"numeric"})},se="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&display=swap",D=class extends y{constructor(){super(),this._recipes=[],this._q="",this._tab=f,this._sel=null,this._form=null,this._err="",this._busy=!1,this._confirm=!1,this._find=null,this._got=new Set}connectedCallback(){if(super.connectedCallback(),!document.getElementById("hubbubb-cookbook-fonts")){let t=Object.assign(document.createElement("link"),{id:"hubbubb-cookbook-fonts",rel:"stylesheet",href:se});document.head.appendChild(t)}this._onVisible=()=>document.visibilityState==="visible"&&this._load(),document.addEventListener("visibilitychange",this._onVisible),this._unsub=this.hass.connection.subscribeEvents(()=>this._load(),"hubbubb_home_recipes"),this._load()}disconnectedCallback(){var t;document.removeEventListener("visibilitychange",this._onVisible),(t=this._unsub)==null||t.then(e=>e()).catch(()=>{}),super.disconnectedCallback()}updated(){var t,e;this.toggleAttribute("dark",!!((e=(t=this.hass)==null?void 0:t.themes)!=null&&e.darkMode))}async _call(t,e={}){let i=await this.hass.callWS({type:"call_service",domain:"hubbubb_home",service:t,service_data:e,return_response:!0});return(i==null?void 0:i.response)||{}}async _try(t){this._busy=!0,this._err="";try{return await t()}catch(e){this._err=(e==null?void 0:e.message)||String(e);return}finally{this._busy=!1}}async _load(){let t=await this._try(()=>this._call("recipe_list"));t&&(this._recipes=t.recipes||[])}get _current(){return this._recipes.find(t=>t.id===this._sel)||null}get _newCategory(){return this._tab===f?"Mains":this._tab}_pageOf(t){return Mt(this._recipes,"").indexOf(t)+1}_close(){this._sel=null,this._form=null,this._find=null}_pickTab(t){this._tab=t,this._q="",this.narrow&&this._close()}_open(t){var e,i;this._sel=t.id,this._form=null,this._find=null,this._confirm=!1,this._got=new Set,(i=(e=this.renderRoot.querySelector(".right"))==null?void 0:e.scrollIntoView)==null||i.call(e,{block:"nearest"})}_edit(t){this._form=t?{id:t.id,title:t.title,ingredients:t.ingredients.join(`
+`),steps:t.steps.join(`
+`),source:t.source,category:t.category||"Other",image:t.image||""}:ee(this._newCategory),this._find=null,this._confirm=!1}_tick(t){let e=new Set(this._got);e.has(t)?e.delete(t):e.add(t),this._got=e}async _search(){let t=this._find.q.trim();if(!t)return;this._find=_(b({},this._find),{results:null,open:null});let e=await this._try(()=>this._call("recipe_web",{query:t}));this._find&&(this._find=_(b({},this._find),{results:(e==null?void 0:e.recipes)||[],searched:e?t:""}))}async _add(t){let{title:e,ingredients:i,steps:s,source:o,image:n}=t,l=this._find.category,a=await this._try(()=>this._call("recipe_save",{title:e,ingredients:i,steps:s,source:o,category:l,image:n}));a&&(await this._load(),this._find=null,this._sel=a.recipe.id)}async _save(){let t=Qt(this._form);if(!t.title)return this._err="Give it a title.";let e=await this._try(()=>this._call("recipe_save",t));e&&(await this._load(),this._sel=e.recipe.id,this._form=null)}async _delete(t){if(!this._confirm)return this._confirm=!0;await this._try(()=>this._call("recipe_delete",{id:t.id}))&&(this._sel=null,this._confirm=!1,await this._load())}_set(t){return e=>this._form=_(b({},this._form),{[t]:e.target.value})}render(){let t=Xt(this._recipes),e=H[this._tab],i=this._current||this._form||this._find,s=!this.narrow||!i,o=!this.narrow||i;return p`
       <div class="bar">
         <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
         ${this.narrow&&i?p`<button class="back" aria-label="Back to contents" @click=${()=>this._close()}>‹</button>`:this.narrow?c:p`<div class="title">Cookbook</div>`}
@@ -30,7 +30,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       ${this._err?p`<div class="err" role="alert" @click=${()=>this._err=""}>${this._err}<span class="x">dismiss</span></div>`:c}
       <div class="desk">
         <nav class="tabs" role="tablist" aria-label="Chapters">
-          ${e.map(n=>{let l=n===f?this._recipes.length:this._recipes.filter(a=>(a.category||"Other")===n).length;return p`<button
+          ${t.map(n=>{let l=n===f?this._recipes.length:this._recipes.filter(a=>(a.category||"Other")===n).length;return p`<button
               role="tab"
               class="tab ${n===this._tab?"on":""} ${l?"":"none"}"
               style="--hue:${H[n]}"
@@ -40,24 +40,24 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
               ${n}<span class="n">${l}</span>
             </button>`})}
         </nav>
-        <div class="book ${this.narrow?"single":""}" style="--hue:${t}">
+        <div class="book ${this.narrow?"single":""}" style="--hue:${e}">
           ${s?p`<section class="page left">${this._renderContents()}</section>`:c}
           ${o?p`<section class="page right">
                 ${this._find?this._renderFind():this._form?this._renderForm():this._current?this._renderRecipe(this._current):this._renderTitlePage()}
               </section>`:c}
         </div>
       </div>
-    `}_renderContents(){let e=!!this._q.trim(),t=e||this._tab===f,i=Me(this._recipes,this._q,e?f:this._tab),s=e?i.length:t?this._recipes.length:i.length;return p`
-      <div class="kicker">${e?"Searching the whole book":t?"The whole book":"Chapter"}</div>
-      <h2 class="chapter">${e?"Results":t?"Contents":this._tab}</h2>
+    `}_renderContents(){let t=!!this._q.trim(),e=t||this._tab===f,i=Mt(this._recipes,this._q,t?f:this._tab),s=t?i.length:e?this._recipes.length:i.length;return p`
+      <div class="kicker">${t?"Searching the whole book":e?"The whole book":"Chapter"}</div>
+      <h2 class="chapter">${t?"Results":e?"Contents":this._tab}</h2>
       <div class="count">
-        ${e?p`${s} ${s===1?"match":"matches"} for “${this._q.trim()}” ·
+        ${t?p`${s} ${s===1?"match":"matches"} for “${this._q.trim()}” ·
               <button class="clear" @click=${()=>this._q=""}>clear</button>`:p`${s} ${s===1?"recipe":"recipes"}`}
       </div>
       <div class="toc">
         ${i.length?i.map(o=>p`<button class="entry ${o.id===this._sel?"on":""}" @click=${()=>this._open(o)}>
                 <span class="thumb" style="--hue:${H[o.category||"Other"]}" aria-hidden="true">
-                  ${o.image?p`<img src=${o.image} alt="" loading="lazy" referrerpolicy="no-referrer" @error=${Re} />`:c}
+                  ${o.image?p`<img src=${o.image} alt="" loading="lazy" referrerpolicy="no-referrer" @error=${Rt} />`:c}
                 </span>
                 <span class="text"><span class="line">
                   <span class="name">${o.title}</span>
@@ -65,47 +65,47 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
                   <span class="pg">${this._pageOf(o)}</span>
                 </span>
                 <span class="sub">
-                  ${t?p`<span class="chip" style="--hue:${H[o.category||"Other"]}">${o.category||"Other"}</span>`:c}
+                  ${e?p`<span class="chip" style="--hue:${H[o.category||"Other"]}">${o.category||"Other"}</span>`:c}
                   ${o.ingredients.length} ingredients · ${o.steps.length} steps
                 </span></span>
               </button>`):p`<div class="empty">
               ${this._q?"Nothing on these pages matches.":this._recipes.length?p`No ${this._tab.toLowerCase()} yet.<br /><span>Use “Add a recipe” to start this chapter.</span>`:p`An empty book.<br /><span>Add a recipe, or ask the house for a dish and say yes when it offers to save it.</span>`}
             </div>`}
       </div>
-    `}_renderTitlePage(){let e=new Set(this._recipes.map(t=>t.category||"Other")).size;return p`
+    `}_renderTitlePage(){let t=new Set(this._recipes.map(e=>e.category||"Other")).size;return p`
       <div class="titlepage">
         <div class="orn big" aria-hidden="true">❦</div>
         <h1>${this._tab===f?"The House Cookbook":this._tab}</h1>
         <div class="rule-orn" aria-hidden="true"><span></span>✦<span></span></div>
         <p>
-          ${this._recipes.length} recipes${this._tab===f?p` across ${e} ${e===1?"chapter":"chapters"}`:c}
+          ${this._recipes.length} recipes${this._tab===f?p` across ${t} ${t===1?"chapter":"chapters"}`:c}
         </p>
         <p class="hint">Choose a recipe from the contents.</p>
       </div>
-    `}_renderRecipe(e){let t=et(e.source),i=e.category||"Other";return p`
+    `}_renderRecipe(t){let e=te(t.source),i=t.category||"Other";return p`
       <article class="recipe" style="--hue:${H[i]}">
-        ${e.image?p`<figure class="photo">
-              <img src=${e.image} alt=${e.title} referrerpolicy="no-referrer" @error=${s=>s.target.parentElement.style.display="none"} />
+        ${t.image?p`<figure class="photo">
+              <img src=${t.image} alt=${t.title} referrerpolicy="no-referrer" @error=${s=>s.target.parentElement.style.display="none"} />
             </figure>`:c}
         <div class="top">
           <button class="kicker link" @click=${()=>this._tab=i}>${i}</button>
           <div class="tools">
-            <button ?disabled=${this._busy} @click=${()=>this._edit(e)}>Edit</button>
-            <button class="danger" ?disabled=${this._busy} @click=${()=>this._delete(e)}>
+            <button ?disabled=${this._busy} @click=${()=>this._edit(t)}>Edit</button>
+            <button class="danger" ?disabled=${this._busy} @click=${()=>this._delete(t)}>
               ${this._confirm?"Really delete?":"Delete"}
             </button>
           </div>
         </div>
-        <h1>${e.title}</h1>
+        <h1>${t.title}</h1>
         <div class="byline">
-          ${t.url?p`from <a href=${t.url} target="_blank" rel="noopener" title=${e.source}>${t.host}</a> · `:t.text?p`${t.text} · `:c}added ${it(e.created)}
+          ${e.url?p`from <a href=${e.url} target="_blank" rel="noopener" title=${t.source}>${e.host}</a> · `:e.text?p`${e.text} · `:c}added ${ie(t.created)}
         </div>
         <div class="rule-orn" aria-hidden="true"><span></span>❦<span></span></div>
         <div class="cols">
           <section class="ingredients">
             <h3>Ingredients</h3>
             <ul>
-              ${e.ingredients.map((s,o)=>p`<li>
+              ${t.ingredients.map((s,o)=>p`<li>
                   <label class=${this._got.has(o)?"got":""}>
                     <input type="checkbox" .checked=${this._got.has(o)} @change=${()=>this._tick(o)} />
                     <span class="box" aria-hidden="true"></span>
@@ -117,77 +117,77 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
           <section class="method">
             <h3>Method</h3>
             <ol>
-              ${e.steps.map(s=>p`<li><p>${s}</p></li>`)}
+              ${t.steps.map(s=>p`<li><p>${s}</p></li>`)}
             </ol>
           </section>
         </div>
-        <div class="folio">— ${this._pageOf(e)} —</div>
+        <div class="folio">— ${this._pageOf(t)} —</div>
       </article>
-    `}_renderFind(){let e=this._find;return p`
+    `}_renderFind(){let t=this._find;return p`
       <div class="kicker">A new page</div>
       <h1 class="h-sm">What would you like to make?</h1>
-      <form class="find" @submit=${t=>{t.preventDefault(),this._search()}}>
+      <form class="find" @submit=${e=>{e.preventDefault(),this._search()}}>
         <input
           autofocus
           placeholder="e.g. lemon cheesecake cookies"
           aria-label="Dish to look for"
-          .value=${e.q}
-          @input=${t=>this._find=_(x({},this._find),{q:t.target.value})}
+          .value=${t.q}
+          @input=${e=>this._find=_(b({},this._find),{q:e.target.value})}
         />
-        <button class="primary" ?disabled=${this._busy||!e.q.trim()}>Find</button>
+        <button class="primary" ?disabled=${this._busy||!t.q.trim()}>Find</button>
       </form>
       <div class="findopts">
         <label>File under
-          <select @change=${t=>this._find=_(x({},this._find),{category:t.target.value})}>
-            ${ae.map(t=>p`<option ?selected=${t===e.category}>${t}</option>`)}
+          <select @change=${e=>this._find=_(b({},this._find),{category:e.target.value})}>
+            ${at.map(e=>p`<option ?selected=${e===t.category}>${e}</option>`)}
           </select>
         </label>
-        <span>or <a href="#" @click=${t=>{t.preventDefault(),this._edit(null)}}>write one in by hand</a></span>
+        <span>or <a href="#" @click=${e=>{e.preventDefault(),this._edit(null)}}>write one in by hand</a></span>
       </div>
-      ${e.results===null?p`<div class="empty">Leafing through recipes…</div>`:e.results.map((t,i)=>p`
+      ${t.results===null?p`<div class="empty">Leafing through recipes…</div>`:t.results.map((e,i)=>p`
               <div class="hit">
-                ${t.image?p`<img src=${t.image} alt="" loading="lazy" referrerpolicy="no-referrer" />`:c}
+                ${e.image?p`<img src=${e.image} alt="" loading="lazy" referrerpolicy="no-referrer" />`:c}
                 <div class="body">
-                  <div class="name">${t.title}</div>
+                  <div class="name">${e.title}</div>
                   <div class="sub">
-                    ${[t.site,t.time,t.serves&&`serves ${t.serves}`,t.rating&&`\u2605 ${t.rating}${t.reviews?` (${t.reviews})`:""}`].filter(Boolean).join(" \xB7 ")}
+                    ${[e.site,e.time,e.serves&&`serves ${e.serves}`,e.rating&&`\u2605 ${e.rating}${e.reviews?` (${e.reviews})`:""}`].filter(Boolean).join(" \xB7 ")}
                   </div>
-                  <div class="sub">${t.ingredients.length} ingredients · ${t.steps.length} steps</div>
+                  <div class="sub">${e.ingredients.length} ingredients · ${e.steps.length} steps</div>
                   <div class="tools">
-                    <button class="primary" ?disabled=${this._busy} @click=${()=>this._add(t)}>Add to ${e.category}</button>
-                    <button @click=${()=>this._find=_(x({},e),{open:e.open===i?null:i})}>${e.open===i?"Hide":"Preview"}</button>
-                    <a href=${t.source} target="_blank" rel="noopener">Open page</a>
+                    <button class="primary" ?disabled=${this._busy} @click=${()=>this._add(e)}>Add to ${t.category}</button>
+                    <button @click=${()=>this._find=_(b({},t),{open:t.open===i?null:i})}>${t.open===i?"Hide":"Preview"}</button>
+                    <a href=${e.source} target="_blank" rel="noopener">Open page</a>
                   </div>
-                  ${e.open===i?p`<h3>Ingredients</h3>
-                        <ul class="plain">${t.ingredients.map(s=>p`<li>${s}</li>`)}</ul>
+                  ${t.open===i?p`<h3>Ingredients</h3>
+                        <ul class="plain">${e.ingredients.map(s=>p`<li>${s}</li>`)}</ul>
                         <h3>Method</h3>
-                        <ol class="plain">${t.steps.map(s=>p`<li>${s}</li>`)}</ol>`:c}
+                        <ol class="plain">${e.steps.map(s=>p`<li>${s}</li>`)}</ol>`:c}
                 </div>
               </div>
             `)}
-      ${e.searched&&e.results&&!e.results.length?p`<div class="empty">No recipes found for “${e.searched}”. Try different words.</div>`:c}
-    `}_renderForm(){let e=this._form;return p`
-      <div class="kicker">${e.id?"Revising":"A new page"}</div>
-      <h1 class="h-sm">${e.id?e.title||"Edit recipe":"Write a recipe"}</h1>
+      ${t.searched&&t.results&&!t.results.length?p`<div class="empty">No recipes found for “${t.searched}”. Try different words.</div>`:c}
+    `}_renderForm(){let t=this._form;return p`
+      <div class="kicker">${t.id?"Revising":"A new page"}</div>
+      <h1 class="h-sm">${t.id?t.title||"Edit recipe":"Write a recipe"}</h1>
       <div class="form">
-        <label>Title<input .value=${e.title} @input=${this._set("title")} /></label>
+        <label>Title<input .value=${t.title} @input=${this._set("title")} /></label>
         <div class="pair">
           <label>Chapter
             <select @change=${this._set("category")}>
-              ${ae.map(t=>p`<option ?selected=${t===e.category}>${t}</option>`)}
+              ${at.map(e=>p`<option ?selected=${e===t.category}>${e}</option>`)}
             </select>
           </label>
-          <label>Source<input .value=${e.source} placeholder="URL or where it came from" @input=${this._set("source")} /></label>
+          <label>Source<input .value=${t.source} placeholder="URL or where it came from" @input=${this._set("source")} /></label>
         </div>
         <label>Photo <span class="hint">link to a picture</span>
-          <input .value=${e.image} placeholder="https://…/photo.jpg" @input=${this._set("image")} />
+          <input .value=${t.image} placeholder="https://…/photo.jpg" @input=${this._set("image")} />
         </label>
-        ${e.image?p`<img class="formpic" src=${e.image} alt="" referrerpolicy="no-referrer" @error=${Re} />`:c}
+        ${t.image?p`<img class="formpic" src=${t.image} alt="" referrerpolicy="no-referrer" @error=${Rt} />`:c}
         <label>Ingredients <span class="hint">one per line</span>
-          <textarea class="lined" rows="8" .value=${e.ingredients} @input=${this._set("ingredients")}></textarea>
+          <textarea class="lined" rows="8" .value=${t.ingredients} @input=${this._set("ingredients")}></textarea>
         </label>
         <label>Method <span class="hint">one step per line</span>
-          <textarea class="lined" rows="10" .value=${e.steps} @input=${this._set("steps")}></textarea>
+          <textarea class="lined" rows="10" .value=${t.steps} @input=${this._set("steps")}></textarea>
         </label>
         <div class="tools">
           <button class="primary" ?disabled=${this._busy} @click=${()=>this._save()}>Save to the book</button>
@@ -206,6 +206,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       --rule: #dccfb8;
       --accent: #a4452c;
       --shadow: rgba(60, 40, 20, 0.18);
+      --tint: 100%; /* chapter colours used as text; dark pages lighten them */
       --serif: "EB Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       --display: "Fraunces", "Iowan Old Style", Georgia, serif;
       display: block;
@@ -231,6 +232,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       --rule: #4a3f34;
       --accent: #e08a68;
       --shadow: rgba(0, 0, 0, 0.5);
+      --tint: 58%;
     }
     button { font: inherit; color: inherit; }
     a { color: var(--accent); }
@@ -348,7 +350,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       padding: 9px 16px 14px;
       margin-bottom: -6px;
       border-radius: 10px 10px 0 0;
-      background: color-mix(in srgb, var(--hue) 88%, var(--paper));
+      background: color-mix(in srgb, var(--hue) 94%, var(--paper));
       color: #fffaf2;
       font-family: var(--display);
       font-size: 15px;
@@ -359,7 +361,6 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
     }
     .tab:hover { transform: translateY(2px); }
     .tab.on { transform: none; background: var(--hue); box-shadow: 0 -2px 6px var(--shadow); }
-    .tab.none { opacity: 0.72; }
     .tab .n {
       font-family: var(--serif);
       font-size: 12px;
@@ -405,7 +406,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       font-variant: small-caps;
       letter-spacing: 0.12em;
       font-size: 15px;
-      color: var(--hue, var(--accent));
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       text-transform: lowercase;
     }
     .kicker.link { background: none; border: 0; padding: 0; cursor: pointer; }
@@ -437,7 +438,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       display: flex;
       align-items: center;
       gap: 14px;
-      color: var(--hue, var(--accent));
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       margin: 18px 0 26px;
       font-size: 18px;
     }
@@ -467,7 +468,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       display: grid;
       place-items: center;
       background: color-mix(in srgb, var(--hue) 14%, var(--paper));
-      color: color-mix(in srgb, var(--hue) 70%, var(--paper));
+      color: color-mix(in srgb, color-mix(in srgb, var(--hue) var(--tint), #fff) 70%, var(--paper));
       font-size: 20px;
     }
     .thumb::before { content: "❦"; }
@@ -502,7 +503,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       font-variant: small-caps;
       text-transform: lowercase;
       letter-spacing: 0.08em;
-      color: var(--hue);
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       margin-right: 6px;
     }
 
@@ -519,7 +520,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
     .titlepage .rule-orn { width: 220px; margin: 14px 0; }
     .titlepage p { margin: 4px 0; font-style: italic; color: var(--ink-soft); }
     .titlepage .hint { font-size: 15px; margin-top: 18px; }
-    .orn.big { font-size: 56px; color: var(--hue); line-height: 1; margin-bottom: 14px; }
+    .orn.big { font-size: 56px; color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff); line-height: 1; margin-bottom: 14px; }
 
     /* ---- a recipe ---- */
     .recipe { animation: turn 0.35s ease; }
@@ -585,13 +586,13 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       flex: none;
       width: 13px;
       height: 13px;
-      border: 1.5px solid var(--hue);
+      border: 1.5px solid color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
       border-radius: 50%;
       transform: translateY(1px);
       transition: background 0.15s ease;
     }
     .ingredients input:focus-visible + .box { outline: 2px solid var(--hue); outline-offset: 2px; }
-    .ingredients .got .box { background: var(--hue); }
+    .ingredients .got .box { background: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff); }
     .ingredients .got span:last-child { text-decoration: line-through; color: var(--ink-soft); }
     .method ol { list-style: none; counter-reset: step; margin: 0; padding: 0; }
     .method li {
@@ -606,7 +607,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       font-style: italic;
       font-size: 28px;
       line-height: 1;
-      color: var(--hue);
+      color: color-mix(in srgb, var(--hue, var(--accent)) var(--tint), #fff);
     }
     .method p { margin: 0; }
     .folio { text-align: center; color: var(--ink-soft); font-variant-numeric: oldstyle-nums; margin-top: 36px; font-size: 15px; }
@@ -670,7 +671,7 @@ var Ne=Object.defineProperty,Le=Object.defineProperties;var He=Object.getOwnProp
       resize: vertical;
     }
     .form .tools { margin-top: 20px; }
-  `);customElements.define("hubbubb-recipes",D);export{ae as CATEGORIES,Me as filterRecipes,Qe as formData,Te as parseLines,et as sourceOf,Xe as tabsFor};
+  `);customElements.define("hubbubb-recipes",D);export{at as CATEGORIES,Mt as filterRecipes,Qt as formData,Tt as parseLines,te as sourceOf,Xt as tabsFor};
 /*! Bundled license information:
 
 @lit/reactive-element/css-tag.js:
