@@ -48,7 +48,7 @@ DEED = re.compile(
     r"\b(?:done|all set"
     r"|i(?:'ve| have)\s+(?:now\s+|just\s+|also\s+)?\w+(?:ed|t|n)\b"
     r"|i(?:'ll| will)\s+(?:now\s+|go\s+ahead\s+and\s+)?(?:set|turn|switch|dim|"
-    r"send|start|open|apply|put|change|let you know|pass|hand|create|run)\b)",
+    r"send|start|open|apply|put|change|let you know|pass|hand|ask|create|run)\b)",
     re.IGNORECASE,
 )
 # A state ("the lights are now on") only needs some tool, a look included -
