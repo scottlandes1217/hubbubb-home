@@ -41,6 +41,9 @@ recipe_save:
       selector:
         select:
           options: ["Breakfast", "Mains", "Soups", "Sides & Salads", "Snacks", "Desserts", "Drinks", "Other"]
+    image:
+      description: "Photo URL"
+      selector: { text: }
 recipe_delete:
   fields:
     id:

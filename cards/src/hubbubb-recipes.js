@@ -63,6 +63,7 @@ export const formData = (f) => ({
   steps: parseLines(f.steps),
   source: (f.source || "").trim(),
   category: f.category || "Other",
+  image: (f.image || "").trim(),
 });
 
 /* "https://www.site.com/x (note)" -> { url, host }; plain text -> { text }. */
@@ -76,7 +77,9 @@ export const sourceOf = (source) => {
   }
 };
 
-const blankForm = (category) => ({ id: null, title: "", ingredients: "", steps: "", source: "", category });
+const blankForm = (category) => ({ id: null, title: "", ingredients: "", steps: "", source: "", category, image: "" });
+/* A photo that fails to load hides itself rather than showing a broken icon. */
+const hideBroken = (e) => (e.target.style.display = "none");
 const prettyDate = (iso) => {
   const d = new Date(`${iso}T12:00:00`);
   return isNaN(d) ? iso : d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
@@ -191,6 +194,7 @@ class HubbubbRecipes extends LitElement {
 
   _pickTab(tab) {
     this._tab = tab;
+    this._q = "";
     if (this.narrow) this._close();
   }
 
@@ -212,6 +216,7 @@ class HubbubbRecipes extends LitElement {
           steps: r.steps.join("\n"),
           source: r.source,
           category: r.category || "Other",
+          image: r.image || "",
         }
       : blankForm(this._newCategory);
     this._find = null;
@@ -233,9 +238,9 @@ class HubbubbRecipes extends LitElement {
   }
 
   async _add(r) {
-    const { title, ingredients, steps, source } = r;
+    const { title, ingredients, steps, source, image } = r;
     const category = this._find.category;
-    const res = await this._try(() => this._call("recipe_save", { title, ingredients, steps, source, category }));
+    const res = await this._try(() => this._call("recipe_save", { title, ingredients, steps, source, category, image }));
     if (!res) return;
     await this._load();
     this._find = null;
@@ -276,10 +281,27 @@ class HubbubbRecipes extends LitElement {
       <div class="bar">
         <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
         ${this.narrow && open
-          ? html`<button class="back" aria-label="Back to contents" @click=${() => this._close()}>‹ Contents</button>`
+          ? html`<button class="back" aria-label="Back to contents" @click=${() => this._close()}>‹</button>`
+          : this.narrow
+          ? nothing
           : html`<div class="title">Cookbook</div>`}
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 4 11.6l4.2 4.2 1.4-1.4-4.2-4.2A6.5 6.5 0 0 0 10.5 4Zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z" /></svg>
+          <input
+            type="search"
+            placeholder="Search every recipe or ingredient…"
+            aria-label="Search the whole cookbook"
+            .value=${this._q}
+            @input=${(e) => {
+              this._q = e.target.value;
+              if (this.narrow) this._close(); // show the results page
+            }}
+            @keydown=${(e) => e.key === "Escape" && (this._q = "")}
+          />
+        </label>
         <button
           class="add"
+          aria-label="Add a recipe"
           ?disabled=${this._busy}
           @click=${() => {
             this._form = null;
@@ -287,7 +309,7 @@ class HubbubbRecipes extends LitElement {
             this._find = { q: "", results: [], open: null, category: this._newCategory };
           }}
         >
-          + Add a recipe
+          +<span class="wide"> Add a recipe</span>
         </button>
       </div>
       ${this._err
@@ -327,26 +349,26 @@ class HubbubbRecipes extends LitElement {
   }
 
   _renderContents() {
-    const rows = filterRecipes(this._recipes, this._q, this._tab);
-    const all = this._tab === ALL;
-    const total = all ? this._recipes.length : this._recipes.filter((r) => (r.category || "Other") === this._tab).length;
+    // A search always covers the whole book, whichever chapter is open.
+    const searching = !!this._q.trim();
+    const all = searching || this._tab === ALL;
+    const rows = filterRecipes(this._recipes, this._q, searching ? ALL : this._tab);
+    const total = searching ? rows.length : all ? this._recipes.length : rows.length;
     return html`
-      <div class="kicker">${all ? "The whole book" : "Chapter"}</div>
-      <h2 class="chapter">${all ? "Contents" : this._tab}</h2>
-      <div class="count">${total} ${total === 1 ? "recipe" : "recipes"}</div>
-      <input
-        class="search"
-        type="search"
-        placeholder=${all ? "Search titles or ingredients…" : `Search ${this._tab.toLowerCase()}…`}
-        aria-label="Search recipes"
-        .value=${this._q}
-        @input=${(e) => (this._q = e.target.value)}
-      />
+      <div class="kicker">${searching ? "Searching the whole book" : all ? "The whole book" : "Chapter"}</div>
+      <h2 class="chapter">${searching ? "Results" : all ? "Contents" : this._tab}</h2>
+      <div class="count">
+        ${searching
+          ? html`${total} ${total === 1 ? "match" : "matches"} for “${this._q.trim()}” ·
+              <button class="clear" @click=${() => (this._q = "")}>clear</button>`
+          : html`${total} ${total === 1 ? "recipe" : "recipes"}`}
+      </div>
       <div class="toc">
         ${rows.length
           ? rows.map(
-              (r) => html`<button class="entry ${r.id === this._sel ? "on" : ""}" @click=${() => this._open(r)}>
-                <span class="line">
+              (r) => html`<button class="entry ${r.image ? "pic" : ""} ${r.id === this._sel ? "on" : ""}" @click=${() => this._open(r)}>
+                ${r.image ? html`<img class="thumb" src=${r.image} alt="" loading="lazy" referrerpolicy="no-referrer" @error=${hideBroken} />` : nothing}
+                <span class="text"><span class="line">
                   <span class="name">${r.title}</span>
                   <span class="dots" aria-hidden="true"></span>
                   <span class="pg">${this._pageOf(r)}</span>
@@ -354,7 +376,7 @@ class HubbubbRecipes extends LitElement {
                 <span class="sub">
                   ${all ? html`<span class="chip" style="--hue:${TAB_HUE[r.category || "Other"]}">${r.category || "Other"}</span>` : nothing}
                   ${r.ingredients.length} ingredients · ${r.steps.length} steps
-                </span>
+                </span></span>
               </button>`
             )
           : html`<div class="empty">
@@ -388,6 +410,11 @@ class HubbubbRecipes extends LitElement {
     const cat = r.category || "Other";
     return html`
       <article class="recipe" style="--hue:${TAB_HUE[cat]}">
+        ${r.image
+          ? html`<figure class="photo">
+              <img src=${r.image} alt=${r.title} referrerpolicy="no-referrer" @error=${(e) => (e.target.parentElement.style.display = "none")} />
+            </figure>`
+          : nothing}
         <div class="top">
           <button class="kicker link" @click=${() => (this._tab = cat)}>${cat}</button>
           <div class="tools">
@@ -506,6 +533,10 @@ class HubbubbRecipes extends LitElement {
           </label>
           <label>Source<input .value=${f.source} placeholder="URL or where it came from" @input=${this._set("source")} /></label>
         </div>
+        <label>Photo <span class="hint">link to a picture</span>
+          <input .value=${f.image} placeholder="https://…/photo.jpg" @input=${this._set("image")} />
+        </label>
+        ${f.image ? html`<img class="formpic" src=${f.image} alt="" referrerpolicy="no-referrer" @error=${hideBroken} />` : nothing}
         <label>Ingredients <span class="hint">one per line</span>
           <textarea class="lined" rows="8" .value=${f.ingredients} @input=${this._set("ingredients")}></textarea>
         </label>
@@ -580,17 +611,52 @@ class HubbubbRecipes extends LitElement {
       font-family: var(--display);
       font-style: italic;
       font-size: 24px;
-      flex: 1;
       letter-spacing: 0.01em;
+      min-width: 160px;
     }
     .bar .back {
-      flex: 1;
       text-align: left;
+      font-size: 26px !important;
+      line-height: 1;
       background: none;
       border: 0;
       font-size: 17px;
       cursor: pointer;
       padding: 6px 4px;
+    }
+    .bar .search {
+      flex: 0 1 460px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      height: 38px;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      box-shadow: inset 0 1px 2px rgba(60, 40, 20, 0.06);
+      cursor: text;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .bar .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+    .bar .search svg { width: 18px; height: 18px; fill: var(--ink-soft); flex: none; }
+    .bar .search input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: none;
+      color: var(--ink);
+      font: inherit;
+      font-size: 16px;
+      font-style: italic;
+      outline: none;
+    }
+    .title { flex: 0 0 auto; }
+    @media (max-width: 760px) {
+      .bar .search { flex: 1; }
+      .bar .wide { display: none; }
+      .bar .add { padding: 8px 14px; }
     }
     .bar .add {
       background: var(--accent);
@@ -735,20 +801,26 @@ class HubbubbRecipes extends LitElement {
     .rule-orn span { flex: 1; height: 1px; background: var(--rule); }
 
     /* ---- contents page ---- */
-    .search {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 8px 2px;
-      margin-bottom: 14px;
+    .count .clear {
+      background: none;
       border: 0;
-      border-bottom: 1px solid var(--rule);
-      background: transparent;
-      color: inherit;
-      font: inherit;
+      padding: 0;
+      color: var(--accent);
       font-style: italic;
-      outline: none;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
-    .search:focus { border-bottom-color: var(--hue); }
+    .entry.pic { display: flex; gap: 12px; align-items: center; }
+    .entry .text { display: block; flex: 1; min-width: 0; }
+    .thumb {
+      flex: none;
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px var(--shadow);
+    }
     .toc { display: flex; flex-direction: column; }
     .entry {
       display: block;
@@ -801,6 +873,29 @@ class HubbubbRecipes extends LitElement {
 
     /* ---- a recipe ---- */
     .recipe { animation: turn 0.35s ease; }
+    .photo {
+      margin: 0 0 22px;
+      padding: 8px;
+      background: #fffdf8;
+      box-shadow: 0 2px 10px var(--shadow);
+      transform: rotate(-0.6deg);
+      position: relative;
+    }
+    /* a strip of tape holding the photo to the page */
+    .photo::before {
+      content: "";
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      width: 110px;
+      height: 26px;
+      transform: translateX(-50%) rotate(2deg);
+      background: color-mix(in srgb, var(--hue) 30%, rgba(255, 250, 235, 0.75));
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .photo img { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 360px; object-fit: cover; }
+    :host([dark]) .photo { background: #3a322a; }
+    .formpic { display: block; margin-top: 10px; max-width: 220px; max-height: 140px; object-fit: cover; border-radius: 6px; }
     @keyframes turn {
       from { opacity: 0; transform: translateX(10px); }
       to { opacity: 1; transform: none; }

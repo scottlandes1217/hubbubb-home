@@ -32,6 +32,7 @@ assert.deepEqual(formData({ id: null, title: " Toast ", ingredients: "bread", st
   steps: ["toast it"],
   source: "",
   category: "Breakfast",
+  image: "",
 });
 assert.equal(formData({ id: 7, title: "x", ingredients: "", steps: "", source: " u " }).id, 7);
 assert.equal(formData({ title: "x" }).category, "Other");

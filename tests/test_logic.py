@@ -180,7 +180,7 @@ _pkg.__path__ = [str(PKG)]
 sys.modules["hubbubb_home"] = _pkg
 
 from hubbubb_home.memory import Memory  # noqa: E402
-from hubbubb_home.recipes import Recipes, as_category, as_lines, recipe_from_html  # noqa: E402
+from hubbubb_home.recipes import Recipes, as_category, as_image, as_lines, recipe_from_html  # noqa: E402
 from hubbubb_home.speakers import SpeakerBook  # noqa: E402
 from hubbubb_home import eyes  # noqa: E402
 from hubbubb_home.eyes import gesture_allowed, mood_for, pet_message, valid_gesture  # noqa: E402
@@ -274,8 +274,16 @@ def test_recipes_round_trip_against_a_real_database():
     assert as_lines("x\n\n y") == "x\ny"
     assert as_category("dessert") == "Desserts" and as_category("Side") == "Sides & Salads"
     assert as_category("s") == as_category("") == as_category("weird") == "Other"
+    assert as_image("/local/recipe-photos/1.jpg") and as_image(" https://x/a.jpg ") == "https://x/a.jpg"
+    assert as_image("javascript:alert(1)") == as_image("a b") == ""
 
     with tempfile.TemporaryDirectory() as tmp:
+        import sqlite3
+
+        # A 0.33.20 database: the tab table without the photo column.
+        old = sqlite3.connect(str(Path(tmp) / "m.db"))
+        old.execute("CREATE TABLE recipe_category (id INTEGER PRIMARY KEY, category TEXT)")
+        old.close()
         book = Recipes(_MemHass(str(Path(tmp) / "m.db")))
 
         async def _run():
@@ -301,6 +309,12 @@ def test_recipes_round_trip_against_a_real_database():
             kept = await book.async_save("Pancakes", ["flour"], ["fry"], recipe_id=2)
             assert kept["category"] == "Breakfast"  # an edit without a tab keeps it
             assert (await book.async_search("pancakes"))[0]["category"] == "Breakfast"
+            pic = await book.async_save("Pancakes", ["flour"], ["fry"], recipe_id=2, image="https://x/p.jpg")
+            assert pic["image"] == "https://x/p.jpg" and pic["category"] == "Breakfast"
+            kept = await book.async_save("Pancakes", ["flour"], ["fry"], recipe_id=2, category="Breakfast")
+            assert kept["image"] == "https://x/p.jpg"  # an edit without a photo keeps it
+            gone = await book.async_save("Pancakes", ["flour"], ["fry"], recipe_id=2, image="")
+            assert gone["image"] == ""
 
             try:
                 await book.async_save("", ["x"], ["y"])

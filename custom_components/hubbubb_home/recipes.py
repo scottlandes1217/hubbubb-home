@@ -136,6 +136,12 @@ def as_category(value) -> str:
     return "Other"
 
 
+def as_image(value) -> str:
+    """A web or /local/ photo URL, anything else -> '' (no photo)."""
+    v = str(value or "").strip()
+    return v if re.match(r"(https?://|/local/)\S+$", v) else ""
+
+
 class Recipes:
     """Saved recipes, shared by the panel, the services and the agent."""
 
@@ -143,12 +149,14 @@ class Recipes:
         "CREATE VIRTUAL TABLE IF NOT EXISTS recipes USING fts5("
         "title, ingredients, steps, source UNINDEXED, created UNINDEXED)"
     )
-    # FTS5 tables can't grow a column, so the tab lives beside it by rowid.
+    # FTS5 tables can't grow a column, so the tab (and, since 0.33.22, the
+    # photo) live beside it by rowid.
     _CAT_SCHEMA = (
-        "CREATE TABLE IF NOT EXISTS recipe_category (id INTEGER PRIMARY KEY, category TEXT)"
+        "CREATE TABLE IF NOT EXISTS recipe_category "
+        "(id INTEGER PRIMARY KEY, category TEXT, image TEXT)"
     )
     _SELECT = (
-        "SELECT recipes.rowid, title, ingredients, steps, source, created, category "
+        "SELECT recipes.rowid, title, ingredients, steps, source, created, category, image "
         "FROM recipes LEFT JOIN recipe_category ON recipe_category.id = recipes.rowid"
     )
 
@@ -163,7 +171,15 @@ class Recipes:
         return conn
 
     async def async_setup(self) -> None:
-        await self._hass.async_add_executor_job(lambda: self._connect().close())
+        def _setup() -> None:
+            conn = self._connect()
+            cols = [c[1] for c in conn.execute("PRAGMA table_info(recipe_category)")]
+            if "image" not in cols:  # a 0.33.20/21 table
+                conn.execute("ALTER TABLE recipe_category ADD COLUMN image TEXT")
+                conn.commit()
+            conn.close()
+
+        await self._hass.async_add_executor_job(_setup)
 
     @staticmethod
     def _row(r) -> dict:
@@ -175,6 +191,7 @@ class Recipes:
             "source": r[4],
             "created": r[5],
             "category": r[6] or "Other",
+            "image": r[7] or "",
         }
 
     # --- writes --------------------------------------------------------------
@@ -187,6 +204,7 @@ class Recipes:
         source: str = "",
         recipe_id: int | None = None,
         category: str | None = None,
+        image: str | None = None,
     ) -> dict:
         """Insert, or with recipe_id replace. Returns the stored recipe."""
         title = " ".join(str(title or "").split())
@@ -217,11 +235,18 @@ class Recipes:
                     if cur.rowcount == 0:
                         raise ValueError(f"no recipe {recipe_id}")
                     rid = recipe_id
-                if category is not None:  # an edit without one keeps its tab
-                    conn.execute(
-                        "INSERT OR REPLACE INTO recipe_category VALUES (?, ?)",
-                        (rid, as_category(category)),
-                    )
+                # An edit that leaves out the tab or the photo keeps it.
+                conn.execute(
+                    "INSERT INTO recipe_category (id, category, image) VALUES (?, ?, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET "
+                    "category = COALESCE(excluded.category, category), "
+                    "image = COALESCE(excluded.image, image)",
+                    (
+                        rid,
+                        None if category is None else as_category(category),
+                        None if image is None else as_image(image),
+                    ),
+                )
                 row = conn.execute(
                     f"{self._SELECT} WHERE recipes.rowid = ?", (rid,)
                 ).fetchone()
