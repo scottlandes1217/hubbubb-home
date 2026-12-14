@@ -36,6 +36,11 @@ recipe_save:
     source:
       example: "https://example.com/chicken-parm"
       selector: { text: }
+    category:
+      description: "Cookbook tab"
+      selector:
+        select:
+          options: ["Breakfast", "Mains", "Soups", "Sides & Salads", "Snacks", "Desserts", "Drinks", "Other"]
 recipe_delete:
   fields:
     id:

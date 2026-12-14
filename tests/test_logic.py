@@ -180,7 +180,7 @@ _pkg.__path__ = [str(PKG)]
 sys.modules["hubbubb_home"] = _pkg
 
 from hubbubb_home.memory import Memory  # noqa: E402
-from hubbubb_home.recipes import Recipes, as_lines, recipe_from_html  # noqa: E402
+from hubbubb_home.recipes import Recipes, as_category, as_lines, recipe_from_html  # noqa: E402
 from hubbubb_home.speakers import SpeakerBook  # noqa: E402
 from hubbubb_home import eyes  # noqa: E402
 from hubbubb_home.eyes import gesture_allowed, mood_for, pet_message, valid_gesture  # noqa: E402
@@ -272,6 +272,8 @@ def test_recipes_round_trip_against_a_real_database():
 
     assert as_lines(["a", " ", "b "]) == "a\nb"
     assert as_lines("x\n\n y") == "x\ny"
+    assert as_category("dessert") == "Desserts" and as_category("Side") == "Sides & Salads"
+    assert as_category("s") == as_category("") == as_category("weird") == "Other"
 
     with tempfile.TemporaryDirectory() as tmp:
         book = Recipes(_MemHass(str(Path(tmp) / "m.db")))
@@ -293,6 +295,12 @@ def test_recipes_round_trip_against_a_real_database():
             again = await book.async_save("Pancakes", ["flour", "eggs", "milk"], ["mix", "fry"], recipe_id=2)
             assert again["ingredients"][-1] == "milk"
             assert [r["title"] for r in await book.async_all()] == ["Chicken parmesan", "Pancakes"]
+            assert again["category"] == "Other"
+            tabbed = await book.async_save("Pancakes", ["flour"], ["fry"], recipe_id=2, category="breakfast")
+            assert tabbed["category"] == "Breakfast"
+            kept = await book.async_save("Pancakes", ["flour"], ["fry"], recipe_id=2)
+            assert kept["category"] == "Breakfast"  # an edit without a tab keeps it
+            assert (await book.async_search("pancakes"))[0]["category"] == "Breakfast"
 
             try:
                 await book.async_save("", ["x"], ["y"])

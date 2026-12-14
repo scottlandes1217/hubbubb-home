@@ -346,7 +346,8 @@ class SaveRecipeTool(_RuntimeTool):
     description = (
         "Save a recipe to the house's cookbook, after the speaker has agreed "
         "to keep it. Give the complete ingredient list and the steps in order, "
-        "one item per entry, and the URL it came from if any."
+        "one item per entry, the URL it came from if any, and its category: "
+        "Breakfast, Mains, Soups, Sides & Salads, Snacks, Desserts or Drinks."
     )
     parameters = vol.Schema(
         {
@@ -354,6 +355,7 @@ class SaveRecipeTool(_RuntimeTool):
             vol.Required("ingredients"): [str],
             vol.Required("steps"): [str],
             vol.Optional("source", default=""): str,
+            vol.Optional("category", default="Other"): str,
         }
     )
 
@@ -365,7 +367,11 @@ class SaveRecipeTool(_RuntimeTool):
         a = tool_input.tool_args
         try:
             stored = await self._runtime.recipes.async_save(
-                a["title"], a["ingredients"], a["steps"], a.get("source", "")
+                a["title"],
+                a["ingredients"],
+                a["steps"],
+                a.get("source", ""),
+                category=a.get("category", "Other"),
             )
         except ValueError as err:
             return {"error": str(err)}

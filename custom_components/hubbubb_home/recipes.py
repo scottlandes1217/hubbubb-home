@@ -122,6 +122,19 @@ def recipe_from_html(page: str, url: str) -> dict | None:
 
 EVENT_RECIPES = "hubbubb_home_recipes"  # fired after any save or delete
 
+# The cookbook's tabs, in shelf order. Anything else saved lands in "Other".
+CATEGORIES = ("Breakfast", "Mains", "Soups", "Sides & Salads", "Snacks", "Desserts", "Drinks")
+
+
+def as_category(value) -> str:
+    """Case-insensitive match to a known tab ("dessert" -> "Desserts"), else Other."""
+    v = " ".join(str(value or "").split()).lower()
+    stem = v.rstrip("s")
+    for c in CATEGORIES:
+        if v == c.lower() or (len(stem) >= 3 and c.lower().startswith(stem)):
+            return c
+    return "Other"
+
 
 class Recipes:
     """Saved recipes, shared by the panel, the services and the agent."""
@@ -130,7 +143,14 @@ class Recipes:
         "CREATE VIRTUAL TABLE IF NOT EXISTS recipes USING fts5("
         "title, ingredients, steps, source UNINDEXED, created UNINDEXED)"
     )
-    _SELECT = "SELECT rowid, title, ingredients, steps, source, created FROM recipes"
+    # FTS5 tables can't grow a column, so the tab lives beside it by rowid.
+    _CAT_SCHEMA = (
+        "CREATE TABLE IF NOT EXISTS recipe_category (id INTEGER PRIMARY KEY, category TEXT)"
+    )
+    _SELECT = (
+        "SELECT recipes.rowid, title, ingredients, steps, source, created, category "
+        "FROM recipes LEFT JOIN recipe_category ON recipe_category.id = recipes.rowid"
+    )
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
@@ -139,6 +159,7 @@ class Recipes:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._path, timeout=10)
         conn.execute(self._SCHEMA)
+        conn.execute(self._CAT_SCHEMA)
         return conn
 
     async def async_setup(self) -> None:
@@ -153,6 +174,7 @@ class Recipes:
             "steps": r[3].split("\n") if r[3] else [],
             "source": r[4],
             "created": r[5],
+            "category": r[6] or "Other",
         }
 
     # --- writes --------------------------------------------------------------
@@ -164,6 +186,7 @@ class Recipes:
         steps,
         source: str = "",
         recipe_id: int | None = None,
+        category: str | None = None,
     ) -> dict:
         """Insert, or with recipe_id replace. Returns the stored recipe."""
         title = " ".join(str(title or "").split())
@@ -194,7 +217,14 @@ class Recipes:
                     if cur.rowcount == 0:
                         raise ValueError(f"no recipe {recipe_id}")
                     rid = recipe_id
-                row = conn.execute(f"{self._SELECT} WHERE rowid = ?", (rid,)).fetchone()
+                if category is not None:  # an edit without one keeps its tab
+                    conn.execute(
+                        "INSERT OR REPLACE INTO recipe_category VALUES (?, ?)",
+                        (rid, as_category(category)),
+                    )
+                row = conn.execute(
+                    f"{self._SELECT} WHERE recipes.rowid = ?", (rid,)
+                ).fetchone()
             conn.close()
             return self._row(row)
 
@@ -210,6 +240,7 @@ class Recipes:
             conn = self._connect()
             with conn:
                 cur = conn.execute("DELETE FROM recipes WHERE rowid = ?", (recipe_id,))
+                conn.execute("DELETE FROM recipe_category WHERE id = ?", (recipe_id,))
             conn.close()
             return cur.rowcount > 0
 

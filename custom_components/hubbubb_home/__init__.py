@@ -610,6 +610,7 @@ SERVICE_SCHEMAS: dict[str, vol.Schema] = {
             vol.Optional("ingredients", default=""): vol.Any(str, [str]),
             vol.Optional("steps", default=""): vol.Any(str, [str]),
             vol.Optional("source", default=""): str,
+            vol.Optional("category"): str,
         }
     ),
     "recipe_delete": vol.Schema({vol.Required("id"): vol.Coerce(int)}),
@@ -683,6 +684,7 @@ def _async_register_services(hass: HomeAssistant, runtime: Runtime) -> None:
                 call.data["steps"],
                 call.data["source"],
                 call.data.get("id"),
+                call.data.get("category"),
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err

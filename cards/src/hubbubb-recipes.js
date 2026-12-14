@@ -1,15 +1,32 @@
 /* Hubbubb recipes — the household cookbook as a sidebar panel.
 
-   List on the left, one recipe on the right; a form for adding or editing.
-   Everything goes through the integration's recipe_* services with a
-   response, so the panel needs nothing but a Home Assistant session. The
-   pure parts (line splitting, filtering, the form -> service data shape) are
-   exported so test/recipes.mjs can assert them without a browser. */
+   Drawn as an open book: chapter tabs along the top edge, the contents of
+   the chapter on the left page, one recipe (or the form, or the "find one
+   online" box) on the right. Everything goes through the integration's
+   recipe_* services with a response, so the panel needs nothing but a Home
+   Assistant session. The pure parts (line splitting, filtering, the form ->
+   service data shape) are exported so test/recipes.mjs can assert them
+   without a browser. */
 import { LitElement, css, html, nothing } from "lit";
 
 const BUILD =
   ((new Error().stack || "").match(/\/(\d+\.\d+\.\d+)\//) || [])[1] || "dev";
 console.info(`hubbubb-recipes ${BUILD}`);
+
+/* The chapters, in shelf order - recipes.py CATEGORIES plus its fallback. */
+export const CATEGORIES = ["Breakfast", "Mains", "Soups", "Sides & Salads", "Snacks", "Desserts", "Drinks", "Other"];
+const ALL = "All";
+const TAB_HUE = {
+  [ALL]: "var(--ink)",
+  Breakfast: "#d9a441",
+  Mains: "#a4452c",
+  Soups: "#c47335",
+  "Sides & Salads": "#6f8f5c",
+  Snacks: "#5f87a3",
+  Desserts: "#c26f86",
+  Drinks: "#7766a3",
+  Other: "#8c8072",
+};
 
 /* Textarea text -> one item per entry, blanks and list bullets dropped. */
 export const parseLines = (text) =>
@@ -18,18 +35,25 @@ export const parseLines = (text) =>
     .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
     .filter(Boolean);
 
-/* Case-insensitive match on title or any ingredient, alphabetical. */
-export const filterRecipes = (recipes, q) => {
+/* Case-insensitive match on title or any ingredient, alphabetical; a chapter
+   other than All keeps only its own recipes. */
+export const filterRecipes = (recipes, q, tab = ALL) => {
   const needle = (q || "").trim().toLowerCase();
-  const rows = needle
-    ? recipes.filter(
-        (r) =>
-          r.title.toLowerCase().includes(needle) ||
-          (r.ingredients || []).some((i) => i.toLowerCase().includes(needle))
-      )
-    : recipes.slice();
+  const rows = recipes.filter(
+    (r) =>
+      (tab === ALL || (r.category || "Other") === tab) &&
+      (!needle ||
+        r.title.toLowerCase().includes(needle) ||
+        (r.ingredients || []).some((i) => i.toLowerCase().includes(needle)))
+  );
   return rows.sort((a, b) => a.title.localeCompare(b.title));
 };
+
+/* Chapters shown as tabs: All, every named one, and Other only when used. */
+export const tabsFor = (recipes) => [
+  ALL,
+  ...CATEGORIES.filter((c) => c !== "Other" || recipes.some((r) => (r.category || "Other") === "Other")),
+];
 
 /* The form's fields -> recipe_save's service data. */
 export const formData = (f) => ({
@@ -38,9 +62,28 @@ export const formData = (f) => ({
   ingredients: parseLines(f.ingredients),
   steps: parseLines(f.steps),
   source: (f.source || "").trim(),
+  category: f.category || "Other",
 });
 
-const blankForm = () => ({ id: null, title: "", ingredients: "", steps: "", source: "" });
+/* "https://www.site.com/x (note)" -> { url, host }; plain text -> { text }. */
+export const sourceOf = (source) => {
+  const url = (String(source || "").match(/https?:\/\/[^\s)]+/) || [])[0];
+  if (!url) return { text: String(source || "").trim() };
+  try {
+    return { url, host: new URL(url).hostname.replace(/^www\./, "") };
+  } catch {
+    return { text: source };
+  }
+};
+
+const blankForm = (category) => ({ id: null, title: "", ingredients: "", steps: "", source: "", category });
+const prettyDate = (iso) => {
+  const d = new Date(`${iso}T12:00:00`);
+  return isNaN(d) ? iso : d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+};
+
+const FONTS =
+  "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&display=swap";
 
 class HubbubbRecipes extends LitElement {
   static properties = {
@@ -48,28 +91,37 @@ class HubbubbRecipes extends LitElement {
     narrow: { type: Boolean },
     _recipes: { state: true },
     _q: { state: true },
+    _tab: { state: true },
     _sel: { state: true },
     _form: { state: true },
     _err: { state: true },
     _busy: { state: true },
     _confirm: { state: true },
     _find: { state: true },
+    _got: { state: true },
   };
 
   constructor() {
     super();
     this._recipes = [];
     this._q = "";
+    this._tab = ALL;
     this._sel = null; // selected recipe id
     this._form = null; // open form, or null
     this._err = "";
     this._busy = false;
     this._confirm = false;
-    this._find = null; // { q, results, open } while looking online, or null
+    this._find = null; // { q, results, open, category } while looking online, or null
+    this._got = new Set(); // ingredients ticked off on the open recipe
   }
 
   connectedCallback() {
     super.connectedCallback();
+    // Web fonts register on the document; the shadow root then sees them.
+    if (!document.getElementById("hubbubb-cookbook-fonts")) {
+      const link = Object.assign(document.createElement("link"), { id: "hubbubb-cookbook-fonts", rel: "stylesheet", href: FONTS });
+      document.head.appendChild(link);
+    }
     // Reload when the tab or app comes back to the front, so a recipe Jarvis
     // saved by voice shows up without a manual refresh.
     this._onVisible = () => document.visibilityState === "visible" && this._load();
@@ -83,6 +135,10 @@ class HubbubbRecipes extends LitElement {
     document.removeEventListener("visibilitychange", this._onVisible);
     this._unsub?.then((u) => u()).catch(() => {});
     super.disconnectedCallback();
+  }
+
+  updated() {
+    this.toggleAttribute("dark", !!this.hass?.themes?.darkMode);
   }
 
   async _call(service, data = {}) {
@@ -118,19 +174,54 @@ class HubbubbRecipes extends LitElement {
     return this._recipes.find((r) => r.id === this._sel) || null;
   }
 
+  /* The tab a new recipe defaults to: the open chapter, else Mains. */
+  get _newCategory() {
+    return this._tab === ALL ? "Mains" : this._tab;
+  }
+
+  _pageOf(r) {
+    return filterRecipes(this._recipes, "").indexOf(r) + 1;
+  }
+
+  _close() {
+    this._sel = null;
+    this._form = null;
+    this._find = null;
+  }
+
+  _pickTab(tab) {
+    this._tab = tab;
+    if (this.narrow) this._close();
+  }
+
   _open(r) {
     this._sel = r.id;
     this._form = null;
     this._find = null;
     this._confirm = false;
+    this._got = new Set();
+    this.renderRoot.querySelector(".right")?.scrollIntoView?.({ block: "nearest" });
   }
 
   _edit(r) {
     this._form = r
-      ? { id: r.id, title: r.title, ingredients: r.ingredients.join("\n"), steps: r.steps.join("\n"), source: r.source }
-      : blankForm();
+      ? {
+          id: r.id,
+          title: r.title,
+          ingredients: r.ingredients.join("\n"),
+          steps: r.steps.join("\n"),
+          source: r.source,
+          category: r.category || "Other",
+        }
+      : blankForm(this._newCategory);
     this._find = null;
     this._confirm = false;
+  }
+
+  _tick(i) {
+    const got = new Set(this._got);
+    got.has(i) ? got.delete(i) : got.add(i);
+    this._got = got;
   }
 
   async _search() {
@@ -143,7 +234,8 @@ class HubbubbRecipes extends LitElement {
 
   async _add(r) {
     const { title, ingredients, steps, source } = r;
-    const res = await this._try(() => this._call("recipe_save", { title, ingredients, steps, source }));
+    const category = this._find.category;
+    const res = await this._try(() => this._call("recipe_save", { title, ingredients, steps, source, category }));
     if (!res) return;
     await this._load();
     this._find = null;
@@ -174,100 +266,227 @@ class HubbubbRecipes extends LitElement {
   }
 
   render() {
-    const rows = filterRecipes(this._recipes, this._q);
-    // Narrow screens show one pane: the list, or whatever is open.
-    const showList = !this.narrow || (!this._current && !this._form && !this._find);
-    const showMain = !this.narrow || this._current || this._form || this._find;
+    const tabs = tabsFor(this._recipes);
+    const hue = TAB_HUE[this._tab];
+    // Narrow screens show one page: the contents, or whatever is open.
+    const open = this._current || this._form || this._find;
+    const showLeft = !this.narrow || !open;
+    const showRight = !this.narrow || open;
     return html`
       <div class="bar">
         <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
-        ${this.narrow && showMain
-          ? html`<button class="back" @click=${() => { this._sel = null; this._form = null; this._find = null; }}>‹</button>`
-          : nothing}
-        <div class="title">Recipes</div>
-        <button class="add" ?disabled=${this._busy} @click=${() => { this._form = null; this._find = { q: "", results: [], open: null }; }}>+ Add</button>
+        ${this.narrow && open
+          ? html`<button class="back" aria-label="Back to contents" @click=${() => this._close()}>‹ Contents</button>`
+          : html`<div class="title">Cookbook</div>`}
+        <button
+          class="add"
+          ?disabled=${this._busy}
+          @click=${() => {
+            this._form = null;
+            this._sel = null;
+            this._find = { q: "", results: [], open: null, category: this._newCategory };
+          }}
+        >
+          + Add a recipe
+        </button>
       </div>
       ${this._err
-        ? html`<div class="err" @click=${() => (this._err = "")}>${this._err}<span class="x">dismiss</span></div>`
+        ? html`<div class="err" role="alert" @click=${() => (this._err = "")}>${this._err}<span class="x">dismiss</span></div>`
         : nothing}
-      <div class="cols">
-        ${showList
-          ? html`<div class="col side">
-              <input class="search" type="search" placeholder="Search recipes or ingredients" .value=${this._q} @input=${(e) => (this._q = e.target.value)} />
-              ${rows.length
-                ? rows.map(
-                    (r) => html`<div class="row ${r.id === this._sel ? "on" : ""}" @click=${() => this._open(r)}>
-                      <div class="name">${r.title}</div>
-                      <div class="meta">${r.ingredients.length} ingredients · ${r.steps.length} steps</div>
-                    </div>`
-                  )
-                : html`<div class="empty">${this._recipes.length ? "Nothing matches." : "No recipes yet. Add one, or ask the house for a dish and say yes when it offers to save it."}</div>`}
-            </div>`
-          : nothing}
-        ${showMain
-          ? html`<div class="col main">${this._find ? this._renderFind() : this._form ? this._renderForm() : this._current ? this._renderRecipe(this._current) : html`<div class="empty">Pick a recipe.</div>`}</div>`
-          : nothing}
+      <div class="desk">
+        <nav class="tabs" role="tablist" aria-label="Chapters">
+          ${tabs.map((t) => {
+            const n = t === ALL ? this._recipes.length : this._recipes.filter((r) => (r.category || "Other") === t).length;
+            return html`<button
+              role="tab"
+              class="tab ${t === this._tab ? "on" : ""} ${n ? "" : "none"}"
+              style="--hue:${TAB_HUE[t]}"
+              aria-selected=${t === this._tab}
+              @click=${() => this._pickTab(t)}
+            >
+              ${t}<span class="n">${n}</span>
+            </button>`;
+          })}
+        </nav>
+        <div class="book ${this.narrow ? "single" : ""}" style="--hue:${hue}">
+          ${showLeft ? html`<section class="page left">${this._renderContents()}</section>` : nothing}
+          ${showRight
+            ? html`<section class="page right">
+                ${this._find
+                  ? this._renderFind()
+                  : this._form
+                  ? this._renderForm()
+                  : this._current
+                  ? this._renderRecipe(this._current)
+                  : this._renderTitlePage()}
+              </section>`
+            : nothing}
+        </div>
+      </div>
+    `;
+  }
+
+  _renderContents() {
+    const rows = filterRecipes(this._recipes, this._q, this._tab);
+    const all = this._tab === ALL;
+    const total = all ? this._recipes.length : this._recipes.filter((r) => (r.category || "Other") === this._tab).length;
+    return html`
+      <div class="kicker">${all ? "The whole book" : "Chapter"}</div>
+      <h2 class="chapter">${all ? "Contents" : this._tab}</h2>
+      <div class="count">${total} ${total === 1 ? "recipe" : "recipes"}</div>
+      <input
+        class="search"
+        type="search"
+        placeholder=${all ? "Search titles or ingredients…" : `Search ${this._tab.toLowerCase()}…`}
+        aria-label="Search recipes"
+        .value=${this._q}
+        @input=${(e) => (this._q = e.target.value)}
+      />
+      <div class="toc">
+        ${rows.length
+          ? rows.map(
+              (r) => html`<button class="entry ${r.id === this._sel ? "on" : ""}" @click=${() => this._open(r)}>
+                <span class="line">
+                  <span class="name">${r.title}</span>
+                  <span class="dots" aria-hidden="true"></span>
+                  <span class="pg">${this._pageOf(r)}</span>
+                </span>
+                <span class="sub">
+                  ${all ? html`<span class="chip" style="--hue:${TAB_HUE[r.category || "Other"]}">${r.category || "Other"}</span>` : nothing}
+                  ${r.ingredients.length} ingredients · ${r.steps.length} steps
+                </span>
+              </button>`
+            )
+          : html`<div class="empty">
+              ${this._q
+                ? "Nothing on these pages matches."
+                : this._recipes.length
+                ? html`No ${this._tab.toLowerCase()} yet.<br /><span>Use “Add a recipe” to start this chapter.</span>`
+                : html`An empty book.<br /><span>Add a recipe, or ask the house for a dish and say yes when it offers to save it.</span>`}
+            </div>`}
+      </div>
+    `;
+  }
+
+  _renderTitlePage() {
+    const chapters = new Set(this._recipes.map((r) => r.category || "Other")).size;
+    return html`
+      <div class="titlepage">
+        <div class="orn big" aria-hidden="true">❦</div>
+        <h1>${this._tab === ALL ? "The House Cookbook" : this._tab}</h1>
+        <div class="rule-orn" aria-hidden="true"><span></span>✦<span></span></div>
+        <p>
+          ${this._recipes.length} recipes${this._tab === ALL ? html` across ${chapters} ${chapters === 1 ? "chapter" : "chapters"}` : nothing}
+        </p>
+        <p class="hint">Choose a recipe from the contents.</p>
       </div>
     `;
   }
 
   _renderRecipe(r) {
+    const src = sourceOf(r.source);
+    const cat = r.category || "Other";
     return html`
-      <div class="card">
-        <div class="head">
-          <h2>${r.title}</h2>
-          <div class="actions">
+      <article class="recipe" style="--hue:${TAB_HUE[cat]}">
+        <div class="top">
+          <button class="kicker link" @click=${() => (this._tab = cat)}>${cat}</button>
+          <div class="tools">
             <button ?disabled=${this._busy} @click=${() => this._edit(r)}>Edit</button>
             <button class="danger" ?disabled=${this._busy} @click=${() => this._delete(r)}>
               ${this._confirm ? "Really delete?" : "Delete"}
             </button>
           </div>
         </div>
-        ${r.source
-          ? html`<div class="source">${/^https?:\/\//.test(r.source) ? html`<a href=${r.source} target="_blank" rel="noopener">${r.source}</a>` : r.source}</div>`
-          : nothing}
-        <h3>Ingredients</h3>
-        <ul>${r.ingredients.map((i) => html`<li>${i}</li>`)}</ul>
-        <h3>Steps</h3>
-        <ol>${r.steps.map((s) => html`<li>${s}</li>`)}</ol>
-        <div class="meta">Saved ${r.created}</div>
-      </div>
+        <h1>${r.title}</h1>
+        <div class="byline">
+          ${src.url
+            ? html`from <a href=${src.url} target="_blank" rel="noopener" title=${r.source}>${src.host}</a> · `
+            : src.text
+            ? html`${src.text} · `
+            : nothing}added ${prettyDate(r.created)}
+        </div>
+        <div class="rule-orn" aria-hidden="true"><span></span>❦<span></span></div>
+        <div class="cols">
+          <section class="ingredients">
+            <h3>Ingredients</h3>
+            <ul>
+              ${r.ingredients.map(
+                (i, n) => html`<li>
+                  <label class=${this._got.has(n) ? "got" : ""}>
+                    <input type="checkbox" .checked=${this._got.has(n)} @change=${() => this._tick(n)} />
+                    <span class="box" aria-hidden="true"></span>
+                    <span>${i}</span>
+                  </label>
+                </li>`
+              )}
+            </ul>
+          </section>
+          <section class="method">
+            <h3>Method</h3>
+            <ol>
+              ${r.steps.map((s) => html`<li><p>${s}</p></li>`)}
+            </ol>
+          </section>
+        </div>
+        <div class="folio">— ${this._pageOf(r)} —</div>
+      </article>
     `;
   }
 
   _renderFind() {
     const f = this._find;
     return html`
-      <div class="card">
-        <h2>What would you like to make?</h2>
-        <form class="find" @submit=${(e) => { e.preventDefault(); this._search(); }}>
-          <input autofocus placeholder="e.g. a quick weeknight chicken curry" .value=${f.q} @input=${(e) => (this._find = { ...this._find, q: e.target.value })} />
-          <button class="primary" ?disabled=${this._busy || !f.q.trim()}>Find</button>
-        </form>
-        <div class="meta">or <a href="#" @click=${(e) => { e.preventDefault(); this._edit(null); }}>write one in yourself</a></div>
+      <div class="kicker">A new page</div>
+      <h1 class="h-sm">What would you like to make?</h1>
+      <form class="find" @submit=${(e) => { e.preventDefault(); this._search(); }}>
+        <input
+          autofocus
+          placeholder="e.g. lemon cheesecake cookies"
+          aria-label="Dish to look for"
+          .value=${f.q}
+          @input=${(e) => (this._find = { ...this._find, q: e.target.value })}
+        />
+        <button class="primary" ?disabled=${this._busy || !f.q.trim()}>Find</button>
+      </form>
+      <div class="findopts">
+        <label>File under
+          <select @change=${(e) => (this._find = { ...this._find, category: e.target.value })}>
+            ${CATEGORIES.map((c) => html`<option ?selected=${c === f.category}>${c}</option>`)}
+          </select>
+        </label>
+        <span>or <a href="#" @click=${(e) => { e.preventDefault(); this._edit(null); }}>write one in by hand</a></span>
       </div>
       ${f.results === null
-        ? html`<div class="empty">Looking for recipes…</div>`
-        : f.results.map((r, i) => html`
-            <div class="card hit">
-              ${r.image ? html`<img src=${r.image} alt="" loading="lazy" referrerpolicy="no-referrer" />` : nothing}
-              <div class="body">
-                <div class="name">${r.title}</div>
-                <div class="meta">${[r.site, r.time, r.serves && `serves ${r.serves}`, r.rating && `★ ${r.rating}${r.reviews ? ` (${r.reviews})` : ""}`].filter(Boolean).join(" · ")}</div>
-                <div class="meta">${r.ingredients.length} ingredients · ${r.steps.length} steps</div>
-                <div class="actions">
-                  <button class="primary" ?disabled=${this._busy} @click=${() => this._add(r)}>Add to cookbook</button>
-                  <button @click=${() => (this._find = { ...f, open: f.open === i ? null : i })}>${f.open === i ? "Hide" : "Preview"}</button>
-                  <a class="link" href=${r.source} target="_blank" rel="noopener">Open page</a>
+        ? html`<div class="empty">Leafing through recipes…</div>`
+        : f.results.map(
+            (r, i) => html`
+              <div class="hit">
+                ${r.image ? html`<img src=${r.image} alt="" loading="lazy" referrerpolicy="no-referrer" />` : nothing}
+                <div class="body">
+                  <div class="name">${r.title}</div>
+                  <div class="sub">
+                    ${[r.site, r.time, r.serves && `serves ${r.serves}`, r.rating && `★ ${r.rating}${r.reviews ? ` (${r.reviews})` : ""}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                  <div class="sub">${r.ingredients.length} ingredients · ${r.steps.length} steps</div>
+                  <div class="tools">
+                    <button class="primary" ?disabled=${this._busy} @click=${() => this._add(r)}>Add to ${f.category}</button>
+                    <button @click=${() => (this._find = { ...f, open: f.open === i ? null : i })}>${f.open === i ? "Hide" : "Preview"}</button>
+                    <a href=${r.source} target="_blank" rel="noopener">Open page</a>
+                  </div>
+                  ${f.open === i
+                    ? html`<h3>Ingredients</h3>
+                        <ul class="plain">${r.ingredients.map((x) => html`<li>${x}</li>`)}</ul>
+                        <h3>Method</h3>
+                        <ol class="plain">${r.steps.map((x) => html`<li>${x}</li>`)}</ol>`
+                    : nothing}
                 </div>
-                ${f.open === i
-                  ? html`<h3>Ingredients</h3><ul>${r.ingredients.map((x) => html`<li>${x}</li>`)}</ul>
-                      <h3>Steps</h3><ol>${r.steps.map((x) => html`<li>${x}</li>`)}</ol>`
-                  : nothing}
               </div>
-            </div>`)}
+            `
+          )}
       ${f.searched && f.results && !f.results.length
-        ? html`<div class="empty">No recipes found for "${f.searched}". Try different words.</div>`
+        ? html`<div class="empty">No recipes found for “${f.searched}”. Try different words.</div>`
         : nothing}
     `;
   }
@@ -275,14 +494,26 @@ class HubbubbRecipes extends LitElement {
   _renderForm() {
     const f = this._form;
     return html`
-      <div class="card">
-        <h2>${f.id ? "Edit recipe" : "New recipe"}</h2>
+      <div class="kicker">${f.id ? "Revising" : "A new page"}</div>
+      <h1 class="h-sm">${f.id ? f.title || "Edit recipe" : "Write a recipe"}</h1>
+      <div class="form">
         <label>Title<input .value=${f.title} @input=${this._set("title")} /></label>
-        <label>Source<input .value=${f.source} placeholder="URL or where it came from" @input=${this._set("source")} /></label>
-        <label>Ingredients <span class="hint">one per line</span><textarea rows="8" .value=${f.ingredients} @input=${this._set("ingredients")}></textarea></label>
-        <label>Steps <span class="hint">one per line</span><textarea rows="10" .value=${f.steps} @input=${this._set("steps")}></textarea></label>
-        <div class="actions">
-          <button class="primary" ?disabled=${this._busy} @click=${() => this._save()}>Save</button>
+        <div class="pair">
+          <label>Chapter
+            <select @change=${this._set("category")}>
+              ${CATEGORIES.map((c) => html`<option ?selected=${c === f.category}>${c}</option>`)}
+            </select>
+          </label>
+          <label>Source<input .value=${f.source} placeholder="URL or where it came from" @input=${this._set("source")} /></label>
+        </div>
+        <label>Ingredients <span class="hint">one per line</span>
+          <textarea class="lined" rows="8" .value=${f.ingredients} @input=${this._set("ingredients")}></textarea>
+        </label>
+        <label>Method <span class="hint">one step per line</span>
+          <textarea class="lined" rows="10" .value=${f.steps} @input=${this._set("steps")}></textarea>
+        </label>
+        <div class="tools">
+          <button class="primary" ?disabled=${this._busy} @click=${() => this._save()}>Save to the book</button>
           <button ?disabled=${this._busy} @click=${() => (this._form = null)}>Cancel</button>
         </div>
       </div>
@@ -291,145 +522,409 @@ class HubbubbRecipes extends LitElement {
 
   static styles = css`
     :host {
+      --desk: #e7ddcc;
+      --desk-2: #ddd1bc;
+      --paper: #fcf8f0;
+      --paper-2: #f6efe2;
+      --edge: #e4d8c3;
+      --ink: #2e2620;
+      --ink-soft: #75685a;
+      --rule: #dccfb8;
+      --accent: #a4452c;
+      --shadow: rgba(60, 40, 20, 0.18);
+      --serif: "EB Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --display: "Fraunces", "Iowan Old Style", Georgia, serif;
       display: block;
       height: 100%;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      color: var(--primary-text-color);
-      background: var(--primary-background-color);
-      font-size: 14px;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
+        linear-gradient(var(--desk), var(--desk-2));
+      font-family: var(--serif);
+      font-size: 17px;
+      line-height: 1.5;
     }
+    :host([dark]) {
+      --desk: #1b1612;
+      --desk-2: #120e0b;
+      --paper: #2a231d;
+      --paper-2: #241e19;
+      --edge: #191410;
+      --ink: #efe5d4;
+      --ink-soft: #b1a28f;
+      --rule: #4a3f34;
+      --accent: #e08a68;
+      --shadow: rgba(0, 0, 0, 0.5);
+    }
+    button { font: inherit; color: inherit; }
+    a { color: var(--accent); }
+
+    /* ---- header ---- */
     .bar {
       display: flex;
       align-items: center;
       gap: 8px;
       height: 56px;
       padding: 0 12px;
-      background: var(--app-header-background-color, var(--primary-color));
-      color: var(--app-header-text-color, var(--text-primary-color, #fff));
+      color: var(--ink);
       position: sticky;
       top: 0;
-      z-index: 2;
+      z-index: 3;
+      background: color-mix(in srgb, var(--desk) 88%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
-    .title { font-size: 20px; font-weight: 400; flex: 1; }
-    .bar button {
-      background: rgba(255, 255, 255, 0.16);
-      color: inherit;
+    .title {
+      font-family: var(--display);
+      font-style: italic;
+      font-size: 24px;
+      flex: 1;
+      letter-spacing: 0.01em;
+    }
+    .bar .back {
+      flex: 1;
+      text-align: left;
+      background: none;
       border: 0;
-      border-radius: 6px;
-      padding: 6px 12px;
-      font: inherit;
+      font-size: 17px;
       cursor: pointer;
+      padding: 6px 4px;
     }
-    .bar .back { font-size: 22px; line-height: 1; padding: 2px 10px; }
+    .bar .add {
+      background: var(--accent);
+      color: #fff8ee;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 6px var(--shadow);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .bar .add:hover { transform: translateY(-1px); box-shadow: 0 4px 10px var(--shadow); }
     .err {
-      margin: 12px 16px 0;
+      margin: 0 auto 8px;
+      max-width: 1180px;
       padding: 10px 14px;
       border-radius: 8px;
-      background: rgba(var(--rgb-error-color, 219, 68, 55), 0.14);
-      color: var(--error-color, #db4437);
+      background: rgba(219, 68, 55, 0.14);
+      color: #c0392b;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       gap: 12px;
-    }
-    .err .x { opacity: 0.7; font-size: 12px; white-space: nowrap; }
-    .cols {
-      display: grid;
-      grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-      gap: 16px;
-      padding: 16px;
-      max-width: 1100px;
-      margin: 0 auto;
       box-sizing: border-box;
     }
-    @media (max-width: 760px) {
-      .cols { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+    .err .x { opacity: 0.7; font-size: 13px; white-space: nowrap; }
+
+    /* ---- the book ---- */
+    .desk { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; box-sizing: border-box; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 0 18px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      position: relative;
+      z-index: 1;
     }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: none;
+      border: 0;
+      cursor: pointer;
+      padding: 9px 16px 14px;
+      margin-bottom: -6px;
+      border-radius: 10px 10px 0 0;
+      background: color-mix(in srgb, var(--hue) 78%, var(--paper));
+      color: #fffaf2;
+      font-family: var(--display);
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      transform: translateY(6px);
+      transition: transform 0.18s ease, background 0.18s ease;
+      box-shadow: inset 0 -6px 8px -6px rgba(0, 0, 0, 0.25);
+    }
+    .tab:hover { transform: translateY(2px); }
+    .tab.on { transform: none; background: var(--hue); box-shadow: 0 -2px 6px var(--shadow); }
+    .tab.none { opacity: 0.55; }
+    .tab .n {
+      font-family: var(--serif);
+      font-size: 12px;
+      margin-left: 7px;
+      opacity: 0.85;
+      font-variant-numeric: oldstyle-nums;
+    }
+    .book {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(280px, 5fr) minmax(0, 7fr);
+      border-top: 5px solid var(--hue);
+      border-radius: 4px 4px 6px 6px;
+      background: var(--paper);
+      min-height: 640px;
+      /* stacked page edges along the bottom, then the cast shadow */
+      box-shadow:
+        0 1px 0 var(--edge),
+        0 3px 0 -1px var(--paper-2),
+        0 4px 0 -1px var(--edge),
+        0 6px 0 -2px var(--paper-2),
+        0 7px 0 -2px var(--edge),
+        0 18px 40px -8px var(--shadow);
+      transition: border-color 0.2s ease;
+    }
+    .book.single { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .page { padding: 36px 44px 48px; min-width: 0; box-sizing: border-box; }
+    .left {
+      background: linear-gradient(to left, rgba(80, 50, 20, 0.1), transparent 40px), var(--paper);
+      border-right: 1px solid var(--rule);
+    }
+    .right { background: linear-gradient(to right, rgba(80, 50, 20, 0.12), transparent 48px), var(--paper); }
+    .single .left, .single .right { background: var(--paper); border-right: 0; }
+    @media (max-width: 760px) {
+      .desk { padding: 4px 10px 28px; }
+      .tabs { padding: 0 6px; }
+      .page { padding: 24px 20px 32px; }
+      .tab { padding: 8px 12px 13px; font-size: 14px; }
+    }
+
+    /* ---- shared type ---- */
+    .kicker {
+      font-variant: small-caps;
+      letter-spacing: 0.12em;
+      font-size: 15px;
+      color: var(--hue, var(--accent));
+      text-transform: lowercase;
+    }
+    .kicker.link { background: none; border: 0; padding: 0; cursor: pointer; }
+    .kicker.link:hover { text-decoration: underline; }
+    h1, h2 {
+      font-family: var(--display);
+      font-weight: 400;
+      font-style: italic;
+      margin: 0;
+      line-height: 1.1;
+      font-variation-settings: "SOFT" 50;
+    }
+    h1 { font-size: clamp(32px, 4.2vw, 48px); margin: 6px 0 10px; text-wrap: balance; }
+    h1.h-sm { font-size: clamp(26px, 3vw, 34px); }
+    h2.chapter { font-size: 40px; margin-top: 2px; }
+    h3 {
+      font-variant: small-caps;
+      text-transform: lowercase;
+      letter-spacing: 0.14em;
+      font-weight: 600;
+      font-size: 16px;
+      margin: 0 0 12px;
+      color: var(--ink-soft);
+    }
+    .count { color: var(--ink-soft); font-style: italic; margin: 4px 0 18px; }
+    .empty { color: var(--ink-soft); font-style: italic; padding: 28px 8px; text-align: center; }
+    .empty span { font-size: 15px; }
+    .rule-orn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--hue, var(--accent));
+      margin: 18px 0 26px;
+      font-size: 18px;
+    }
+    .rule-orn span { flex: 1; height: 1px; background: var(--rule); }
+
+    /* ---- contents page ---- */
     .search {
       width: 100%;
       box-sizing: border-box;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      border-radius: 8px;
-      border: 1px solid var(--divider-color);
-      background: var(--card-background-color);
-      color: inherit;
-      font: inherit;
-    }
-    .row {
-      padding: 10px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      background: var(--card-background-color);
-      margin-bottom: 6px;
-      border: 1px solid transparent;
-    }
-    .row:hover { border-color: var(--divider-color); }
-    .row.on { border-color: var(--primary-color); }
-    .name { font-weight: 500; }
-    .meta { font-size: 12px; opacity: 0.65; margin-top: 2px; }
-    .empty { opacity: 0.65; padding: 24px 12px; text-align: center; }
-    .card {
-      background: var(--card-background-color);
-      border-radius: 12px;
-      padding: 20px 24px;
-      box-shadow: var(--ha-card-box-shadow, none);
-    }
-    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    h2 { margin: 0 0 8px; font-size: 22px; font-weight: 500; }
-    h3 { margin: 18px 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
-    ul, ol { margin: 0; padding-left: 22px; line-height: 1.7; }
-    .source { font-size: 13px; opacity: 0.8; word-break: break-all; }
-    .source a { color: var(--primary-color); }
-    label { display: block; margin: 10px 0 0; font-size: 13px; opacity: 0.9; }
-    .hint { opacity: 0.6; }
-    input, textarea {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      margin-top: 4px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--divider-color);
-      background: var(--primary-background-color);
-      color: var(--primary-text-color);
-      font: inherit;
-      font-size: 14px;
-    }
-    .actions { display: flex; gap: 8px; margin-top: 16px; }
-    .actions button {
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--divider-color);
-      background: var(--card-background-color);
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    .actions .primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: transparent; }
-    .actions .danger { color: var(--error-color, #db4437); }
-    button:disabled { opacity: 0.5; cursor: default; }
-    .find { display: flex; gap: 8px; margin: 8px 0; }
-    .find input { margin: 0; flex: 1; }
-    .find button, .actions .link {
-      padding: 8px 14px;
-      border-radius: 8px;
+      padding: 8px 2px;
+      margin-bottom: 14px;
       border: 0;
+      border-bottom: 1px solid var(--rule);
+      background: transparent;
+      color: inherit;
       font: inherit;
-      cursor: pointer;
+      font-style: italic;
+      outline: none;
     }
-    .find button { background: var(--primary-color); color: var(--text-primary-color, #fff); }
-    .actions .link { color: var(--primary-color); text-decoration: none; align-self: center; }
-    .meta a { color: var(--primary-color); }
-    .hit { display: flex; gap: 16px; margin-top: 12px; align-items: flex-start; }
-    .hit img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; flex: none; }
+    .search:focus { border-bottom-color: var(--hue); }
+    .toc { display: flex; flex-direction: column; }
+    .entry {
+      display: block;
+      text-align: left;
+      background: none;
+      border: 0;
+      padding: 9px 10px;
+      margin: 0 -10px;
+      width: calc(100% + 20px);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .entry:hover { background: color-mix(in srgb, var(--hue) 8%, transparent); }
+    .entry.on { background: color-mix(in srgb, var(--hue) 14%, transparent); }
+    .entry .line { display: flex; align-items: baseline; gap: 6px; }
+    .entry .name { font-size: 18px; line-height: 1.3; }
+    .entry.on .name { font-weight: 500; }
+    .entry .dots {
+      flex: 1;
+      min-width: 16px;
+      border-bottom: 2px dotted var(--rule);
+      transform: translateY(-4px);
+    }
+    .entry .pg { font-variant-numeric: oldstyle-nums; color: var(--ink-soft); }
+    .entry .sub { display: block; font-size: 13.5px; color: var(--ink-soft); font-style: italic; margin-top: 1px; }
+    .chip {
+      font-style: normal;
+      font-variant: small-caps;
+      text-transform: lowercase;
+      letter-spacing: 0.08em;
+      color: var(--hue);
+      margin-right: 6px;
+    }
+
+    /* ---- title page ---- */
+    .titlepage {
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--ink);
+    }
+    .titlepage .rule-orn { width: 220px; margin: 14px 0; }
+    .titlepage p { margin: 4px 0; font-style: italic; color: var(--ink-soft); }
+    .titlepage .hint { font-size: 15px; margin-top: 18px; }
+    .orn.big { font-size: 56px; color: var(--hue); line-height: 1; margin-bottom: 14px; }
+
+    /* ---- a recipe ---- */
+    .recipe { animation: turn 0.35s ease; }
+    @keyframes turn {
+      from { opacity: 0; transform: translateX(10px); }
+      to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .recipe { animation: none; } }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tools button, .tools a {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-size: 15px;
+      color: var(--ink-soft);
+      text-decoration: none;
+    }
+    .tools button:hover, .tools a:hover { border-color: var(--rule); color: var(--ink); }
+    .tools .danger { color: #b3402e; }
+    .tools .primary, .find .primary {
+      background: var(--accent);
+      color: #fff8ee;
+      border-color: transparent;
+      padding: 7px 18px;
+    }
+    .tools .primary:hover { color: #fff8ee; filter: brightness(1.06); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .byline { font-style: italic; color: var(--ink-soft); }
+    .byline a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; }
+    @media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+    .ingredients ul { list-style: none; margin: 0; padding: 0; }
+    .ingredients li + li { border-top: 1px dashed var(--rule); }
+    .ingredients label { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; cursor: pointer; }
+    .ingredients input { position: absolute; opacity: 0; pointer-events: none; }
+    .ingredients .box {
+      flex: none;
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid var(--hue);
+      border-radius: 50%;
+      transform: translateY(1px);
+      transition: background 0.15s ease;
+    }
+    .ingredients input:focus-visible + .box { outline: 2px solid var(--hue); outline-offset: 2px; }
+    .ingredients .got .box { background: var(--hue); }
+    .ingredients .got span:last-child { text-decoration: line-through; color: var(--ink-soft); }
+    .method ol { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+    .method li {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      margin-bottom: 14px;
+    }
+    .method li::before {
+      content: counter(step);
+      font-family: var(--display);
+      font-style: italic;
+      font-size: 28px;
+      line-height: 1;
+      color: var(--hue);
+    }
+    .method p { margin: 0; }
+    .folio { text-align: center; color: var(--ink-soft); font-variant-numeric: oldstyle-nums; margin-top: 36px; font-size: 15px; }
+
+    /* ---- find online + the form ---- */
+    .find { display: flex; gap: 8px; margin: 12px 0 6px; }
+    .find input, .form input, .form select, .findopts select, .form textarea {
+      font: inherit;
+      color: var(--ink);
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .find input { flex: 1; min-width: 0; }
+    .find input:focus, .form input:focus, .form textarea:focus, .form select:focus { border-color: var(--accent); }
+    .find .primary { border: 0; border-radius: 999px; cursor: pointer; padding: 8px 20px; }
+    .findopts { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--ink-soft); font-style: italic; margin-bottom: 10px; }
+    .findopts select { margin-left: 6px; font-style: normal; padding: 4px 8px; }
+    .hit {
+      display: flex;
+      gap: 18px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+      align-items: flex-start;
+    }
+    .hit img {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      flex: none;
+      padding: 6px 6px 16px;
+      background: #fffdf8;
+      box-shadow: 0 3px 8px var(--shadow);
+      transform: rotate(-1.5deg);
+    }
     .hit .body { flex: 1; min-width: 0; }
-    .hit .actions { flex-wrap: wrap; margin-top: 10px; }
+    .hit .name { font-family: var(--display); font-size: 21px; line-height: 1.2; }
+    .hit .sub { font-size: 14px; color: var(--ink-soft); font-style: italic; }
+    .hit .tools { margin: 10px 0 0 -12px; }
+    .hit h3 { margin-top: 16px; }
+    .plain { margin: 0; padding-left: 22px; }
     @media (max-width: 500px) {
       .hit { flex-direction: column; }
-      .hit img { width: 100%; height: 160px; }
+      .hit img { width: calc(100% - 12px); height: 180px; }
     }
+    .form label { display: block; margin: 14px 0 0; color: var(--ink-soft); font-size: 15px; }
+    .form input, .form select, .form textarea { display: block; width: 100%; margin-top: 4px; font-size: 16px; }
+    .form .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
+    @media (max-width: 600px) { .form .pair { grid-template-columns: minmax(0, 1fr); } }
+    .hint { font-style: italic; opacity: 0.8; }
+    textarea.lined {
+      line-height: 28px;
+      padding: 0 12px;
+      background:
+        repeating-linear-gradient(transparent 0 27px, var(--rule) 27px 28px) local,
+        var(--paper-2);
+      resize: vertical;
+    }
+    .form .tools { margin-top: 20px; }
   `;
 }
 
