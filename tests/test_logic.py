@@ -2794,6 +2794,8 @@ def test_grounding_catches_tonights_claims_with_no_tool_behind_them():
         "for evening sir. Done.",
         "You're right sir - I should have created a fresh session. I've now "
         "sent the request to Claude Code in a new session.",
+        # 13 December: called nothing, so neither the TV nor Claude happened.
+        "Turn off the TV now, and I will ask Claude to look into it.",
     ):
         assert ungrounded(_turn(reply)), reply
     # A look is not a deed.
