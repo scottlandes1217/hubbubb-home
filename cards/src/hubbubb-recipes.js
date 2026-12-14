@@ -18,7 +18,7 @@ export const CATEGORIES = ["Breakfast", "Mains", "Soups", "Sides & Salads", "Sna
 const ALL = "All";
 const TAB_HUE = {
   [ALL]: "var(--ink)",
-  Breakfast: "#d9a441",
+  Breakfast: "#bf8a2b",
   Mains: "#a4452c",
   Soups: "#c47335",
   "Sides & Salads": "#6f8f5c",
@@ -639,7 +639,7 @@ class HubbubbRecipes extends LitElement {
       padding: 9px 16px 14px;
       margin-bottom: -6px;
       border-radius: 10px 10px 0 0;
-      background: color-mix(in srgb, var(--hue) 78%, var(--paper));
+      background: color-mix(in srgb, var(--hue) 88%, var(--paper));
       color: #fffaf2;
       font-family: var(--display);
       font-size: 15px;
@@ -650,7 +650,7 @@ class HubbubbRecipes extends LitElement {
     }
     .tab:hover { transform: translateY(2px); }
     .tab.on { transform: none; background: var(--hue); box-shadow: 0 -2px 6px var(--shadow); }
-    .tab.none { opacity: 0.55; }
+    .tab.none { opacity: 0.72; }
     .tab .n {
       font-family: var(--serif);
       font-size: 12px;
