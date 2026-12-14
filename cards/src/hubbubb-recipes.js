@@ -195,6 +195,10 @@ class HubbubbRecipes extends LitElement {
   _pickTab(tab) {
     this._tab = tab;
     this._q = "";
+    // On a phone, bring a tab half off the edge fully into view.
+    this.updateComplete.then(() =>
+      this.renderRoot.querySelector(".tab.on")?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" })
+    );
     if (this.narrow) this._close();
   }
 
@@ -573,9 +577,7 @@ class HubbubbRecipes extends LitElement {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       color: var(--ink);
-      background:
-        radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
-        linear-gradient(var(--desk), var(--desk-2));
+      background: var(--desk);
       font-family: var(--serif);
       font-size: 17px;
       line-height: 1.5;
@@ -607,9 +609,7 @@ class HubbubbRecipes extends LitElement {
       position: sticky;
       top: 0;
       z-index: 3;
-      background: color-mix(in srgb, var(--desk) 88%, transparent);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: var(--desk);
     }
     .title {
       font-family: var(--display);
@@ -692,11 +692,16 @@ class HubbubbRecipes extends LitElement {
 
     /* ---- the book ---- */
     .desk { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; box-sizing: border-box; }
+    /* Tabs share one bottom edge; the open one stands taller. Nothing
+       pokes past the strip, so on a phone it scrolls sideways only. */
     .tabs {
       display: flex;
+      align-items: flex-end;
       gap: 4px;
-      padding: 0 18px;
+      padding: 6px 18px 0;
       overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
       scrollbar-width: none;
       position: relative;
       z-index: 1;
@@ -706,20 +711,18 @@ class HubbubbRecipes extends LitElement {
       flex: none;
       border: 0;
       cursor: pointer;
-      padding: 9px 16px 14px;
-      margin-bottom: -6px;
+      padding: 8px 16px;
       border-radius: 10px 10px 0 0;
       background: color-mix(in srgb, var(--hue) 94%, var(--paper));
       color: #fffaf2;
       font-family: var(--display);
       font-size: 15px;
       letter-spacing: 0.02em;
-      transform: translateY(6px);
-      transition: transform 0.18s ease, background 0.18s ease;
+      transition: padding 0.18s ease, background 0.18s ease;
       box-shadow: inset 0 -6px 8px -6px rgba(0, 0, 0, 0.25);
     }
-    .tab:hover { transform: translateY(2px); }
-    .tab.on { transform: none; background: var(--hue); box-shadow: 0 -2px 6px var(--shadow); }
+    .tab:hover { padding-top: 10px; }
+    .tab.on { padding-top: 12px; background: var(--hue); box-shadow: 0 -2px 6px var(--shadow); }
     .tab .n {
       font-family: var(--serif);
       font-size: 12px;
@@ -755,9 +758,15 @@ class HubbubbRecipes extends LitElement {
     .single .left, .single .right { background: var(--paper); border-right: 0; }
     @media (max-width: 760px) {
       .desk { padding: 4px 10px 28px; }
-      .tabs { padding: 0 6px; }
+      /* fade the cut-off end so it reads as "more this way" */
+      .tabs {
+        padding: 6px 6px 0;
+        -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+        mask-image: linear-gradient(to right, #000 85%, transparent);
+      }
       .page { padding: 24px 20px 32px; }
-      .tab { padding: 8px 12px 13px; font-size: 14px; }
+      .tab { padding: 7px 12px; font-size: 14px; }
+      .tab.on { padding-top: 10px; }
     }
 
     /* ---- shared type ---- */
