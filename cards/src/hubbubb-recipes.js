@@ -366,8 +366,10 @@ class HubbubbRecipes extends LitElement {
       <div class="toc">
         ${rows.length
           ? rows.map(
-              (r) => html`<button class="entry ${r.image ? "pic" : ""} ${r.id === this._sel ? "on" : ""}" @click=${() => this._open(r)}>
-                ${r.image ? html`<img class="thumb" src=${r.image} alt="" loading="lazy" referrerpolicy="no-referrer" @error=${hideBroken} />` : nothing}
+              (r) => html`<button class="entry ${r.id === this._sel ? "on" : ""}" @click=${() => this._open(r)}>
+                <span class="thumb" style="--hue:${TAB_HUE[r.category || "Other"]}" aria-hidden="true">
+                  ${r.image ? html`<img src=${r.image} alt="" loading="lazy" referrerpolicy="no-referrer" @error=${hideBroken} />` : nothing}
+                </span>
                 <span class="text"><span class="line">
                   <span class="name">${r.title}</span>
                   <span class="dots" aria-hidden="true"></span>
@@ -811,19 +813,26 @@ class HubbubbRecipes extends LitElement {
       text-decoration: underline;
       text-underline-offset: 3px;
     }
-    .entry.pic { display: flex; gap: 12px; align-items: center; }
+    .entry { display: flex; gap: 12px; align-items: center; }
     .entry .text { display: block; flex: 1; min-width: 0; }
+    /* the photo, or a tinted tile with the chapter's ornament when there is none */
     .thumb {
       flex: none;
+      position: relative;
       width: 48px;
       height: 48px;
-      object-fit: cover;
       border-radius: 6px;
-      box-shadow: 0 1px 3px var(--shadow);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--hue) 14%, var(--paper));
+      color: color-mix(in srgb, var(--hue) 70%, var(--paper));
+      font-size: 20px;
     }
+    .thumb::before { content: "❦"; }
+    .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .toc { display: flex; flex-direction: column; }
     .entry {
-      display: block;
       text-align: left;
       background: none;
       border: 0;
