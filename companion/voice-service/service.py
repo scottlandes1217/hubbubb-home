@@ -40,6 +40,8 @@ from wakeword import harvest
 # What a Transcribe event calls itself when the audio came off a phone call
 # rather than the puck's microphone. Matches call-service/service.py.
 CALL_CLIENT = "call"
+# large-v3-turbo is ~1.6 GB on the GPU; the rest is room for its activations.
+WIRED_BYTES = 4 << 30
 
 _LOGGER = logging.getLogger("hubbubb-voice")
 
@@ -119,6 +121,13 @@ class Service:
         # stopped understanding anybody.
         if self.mlx_repo is not None:
             try:
+                # Pin whisper in memory. Unpinned, macOS swapped it out while
+                # the house was quiet (or the 01:30 trainer was using all the
+                # RAM), and the next command waited 10 s - 118 s on
+                # 2026-12-16 - for it to come back from disk. The weights load
+                # in the warm-up below, so the limit has to be set first.
+                import mlx.core as mx
+                mx.set_wired_limit(WIRED_BYTES)
                 self.transcribe(np.zeros(RATE // 2, dtype=np.float32))
                 _LOGGER.info("whisper ready on the gpu (%s)", self.mlx_repo)
             except Exception:
