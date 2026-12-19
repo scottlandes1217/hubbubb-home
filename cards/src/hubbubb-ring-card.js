@@ -764,7 +764,21 @@ class HubbubbRingCard extends LitElement {
   /* Each person's own name, animation and voice, saved to their HA login
      rather than the dashboard - so they follow them to any screen, a
      non-admin can set them, and nobody else's ring changes. */
+  /* "Hello, sir." for whoever the house calls sir, "Hello, Heather." for
+     Heather - the title the integration keeps for this login. */
+  get _cueText() {
+    const t = this._title;
+    return t == null ? LISTEN_CUE : t ? `Hello, ${t}.` : "Hello.";
+  }
+
   async _loadMine() {
+    try {
+      const who = await this._hass.callWS({
+        type: "call_service", domain: "hubbubb_home", service: "whoami",
+        service_data: {}, return_response: true,
+      });
+      this._title = who?.response?.title ?? null;
+    } catch (_) {}
     try {
       const res = await this._hass.connection.sendMessagePromise({ type: "frontend/get_user_data", key: MINE_KEY });
       this._setMine(res?.value || {});
@@ -1009,6 +1023,10 @@ class HubbubbRingCard extends LitElement {
   _listenForSpeech(hass) {
     if (this._speechSub || !hass?.connection) return;
     this._speechSub = true; // set first: subscribeEvents is async and hass churns
+    /* HA refuses a non-admin every custom event, and the refusal retried on
+       each tick. What they carry is the house owner's anyway: agent
+       announcements and the puck's subtitles. */
+    if (!hass.user?.is_admin) return this._loadCue();
     const track = (p) =>
       p.then((unsub) => (this._speechUnsubs ||= []).push(unsub)).catch(() => {
         // retry on the next hass tick - but never with survivors attached,
@@ -3350,7 +3368,7 @@ class HubbubbRingCard extends LitElement {
     if (this._cueReq) return;
     this._cueReq = true;
     try {
-      const url = await this._ttsUrl(LISTEN_CUE);
+      const url = await this._ttsUrl(this._cueText);
       if (url) this._cueBytes = await (await fetch(url)).arrayBuffer();
     } catch {
       this._cueReq = false; // try again on the next connection
@@ -3377,7 +3395,7 @@ class HubbubbRingCard extends LitElement {
       src.connect(ctx.destination);
       src.start(t);
       voice.gate = t + buf.duration + 0.12;
-      this._caption({ say: LISTEN_CUE, fixed: true });
+      this._caption({ say: this._cueText, fixed: true });
       return;
     }
     for (const [f, dt] of [[660, 0], [990, 0.09]]) {

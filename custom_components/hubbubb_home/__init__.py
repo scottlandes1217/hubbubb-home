@@ -625,6 +625,7 @@ SERVICE_SCHEMAS: dict[str, vol.Schema] = {
     ),
     "memory_list": vol.Schema({}),
     "voice_pipeline": vol.Schema({vol.Required("voice"): str}),
+    "whoami": vol.Schema({}),
     "skills": vol.Schema({}),
     "recipe_find": vol.Schema(
         {
@@ -742,6 +743,12 @@ def _async_register_services(hass: HomeAssistant, runtime: Runtime) -> None:
                 if not person or person.strip().lower() in me
             ]
         }
+
+    async def whoami(call: ServiceCall) -> ServiceResponse:
+        """Who this screen's login is, and what the house calls them."""
+        speakers = runtime.speakers
+        person = speakers.login(call.context)
+        return {"person": person, "title": speakers.title_for(person) if person else ""}
 
     async def voice_pipeline(call: ServiceCall) -> ServiceResponse:
         """The preferred pipeline in another voice, for one person's screens.
@@ -885,6 +892,7 @@ def _async_register_services(hass: HomeAssistant, runtime: Runtime) -> None:
         "recipe_find": recipe_find,
         "memory_list": memory_list,
         "voice_pipeline": voice_pipeline,
+        "whoami": whoami,
         "skills": skills,
         "timer_start": timer_start,
         "timer_cancel": timer_cancel,

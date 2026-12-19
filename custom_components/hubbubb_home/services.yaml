@@ -60,6 +60,7 @@ recipe_web:
       default: 5
       selector: { number: { min: 1, max: 10 } }
 memory_list: {}
+whoami: {}
 voice_pipeline:
   fields:
     voice:
