@@ -345,6 +345,11 @@ def leaked_tool_call(speech: str) -> bool:
 
 
 ALL_LIGHTS = re.compile(r"\ball (?:of )?(?:the )?lights\b", re.IGNORECASE)
+# custom_sentences/en/jarvis_everything.yaml's forms of script.everything_off
+EVERYTHING_OFF = re.compile(
+    r"\b(?:everything (?:off|down)|off everything|it all off|(?:off all|all off)$"
+    r"|whole house)\b", re.IGNORECASE,
+)
 PERCENT = re.compile(r"\b(\d{1,3})\s*(?:%|percent\b)", re.IGNORECASE)
 
 
@@ -356,6 +361,10 @@ def scope_all_lights(text: str, home: str, scenes=()) -> str | None:
     keeps the area in - "all the lights in X off" and "dim all the lights in
     X to 40%" match intents that drop it, which would reach the whole house.
     """
+    if EVERYTHING_OFF.search(text):
+        # ponytail: "everything" there is its lights - all the house has. Turn
+        # off the area's other domains too once it gets plugs or a TV.
+        return f"turn off all the lights in {home}"
     if not ALL_LIGHTS.search(text):
         return None
     rest = ALL_LIGHTS.sub(" ", text).lower()

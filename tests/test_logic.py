@@ -509,6 +509,11 @@ def test_all_lights_scoped_to_another_house():
         "set all lights to 25 percent": f"set {where} to 25 percent",
         "set all the lights to movie": "activate Heather's Movie",
         "set all the lights to red": f"set {where} to red",
+        "turn everything off": f"turn off {where}",
+        "shut everything down": f"turn off {where}",
+        "turn off the whole house": f"turn off {where}",
+        "turn it all off": f"turn off {where}",
+        "turn off all": f"turn off {where}",
     }
     for said, want in cases.items():
         assert scope_all_lights(said, home, scenes) == want, said

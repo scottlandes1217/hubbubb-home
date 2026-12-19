@@ -133,7 +133,13 @@ const ENV_HZ = 50;
 
 /* What a person may set for themselves (see _loadMine). `pipeline` rides
    along with `voice`: the copy of the house pipeline that speaks in it. */
-const MINE = ["assistant_name", "animation", "voice", "pipeline"];
+const MINE_COLORS = [
+  ["idle_color", "Idle"],
+  ["listening_color", "Listening"],
+  ["processing_color", "Thinking"],
+  ["responding_color", "Speaking"],
+];
+const MINE = ["assistant_name", "animation", "voice", "pipeline", ...MINE_COLORS.map(([k]) => k)];
 const MINE_KEY = "hubbubb-ring-mine";
 const ANIMATIONS = [
   ["hubbubb", "Hubbubb - ring and bubbles"],
@@ -770,6 +776,10 @@ class HubbubbRingCard extends LitElement {
     this._config = { ...this._base, ...this._mine };
     this._particles = null;
     this._ttsCfg = null;
+    // the tap's "Hello, sir" was fetched in whatever voice was set at load
+    this._cueBytes = null;
+    this._cueReq = false;
+    if (this._hass) this._loadCue();
     this.requestUpdate();
   }
 
@@ -819,6 +829,12 @@ class HubbubbRingCard extends LitElement {
       <label>Voice<select @change=${set("voice")}>
         ${(sh.voices || []).map((v) => html`<option value=${v.voice_id} ?selected=${(d.voice || sh.baseVoice) === v.voice_id}>${v.name}</option>`)}
       </select></label>
+      <div class="colors">
+        ${MINE_COLORS.map(([k, label]) => html`<label>${label}<input type="color" .value=${d[k] || this._base[k]} @input=${set(k)} /></label>`)}
+      </div>
+      ${MINE_COLORS.some(([k]) => d[k])
+        ? html`<button class="chip" @click=${() => (this._sheet = { ...sh, draft: Object.fromEntries(Object.entries(d).filter(([k]) => !k.endsWith("_color"))) })}>Default colours</button>`
+        : nothing}
       ${sh.err ? html`<div class="perr">${sh.err}</div>` : nothing}
       <div class="dim small">Only for you, on every screen you sign in to. The puck in your room uses its own setting.</div>
       <button class="chip" @click=${() => this._saveMine()}>Save</button>
@@ -3037,13 +3053,16 @@ class HubbubbRingCard extends LitElement {
   _openAssist() {
     const external = this._hass?.auth?.external;
     if (external?.config?.hasAssist) {
-      external.fireMessage({ type: "assist/show" });
+      // the app's own Assist only speaks in this person's voice if told which pipeline
+      external.fireMessage(this._config.pipeline
+        ? { type: "assist/show", payload: { pipeline_id: this._config.pipeline, start_listening: true } }
+        : { type: "assist/show" });
       return;
     }
     fireEvent(this, "show-dialog", {
       dialogTag: "ha-voice-command-dialog",
       dialogImport: () => customElements.whenDefined("ha-voice-command-dialog"),
-      dialogParams: { pipeline_id: "last_used", start_listening: true },
+      dialogParams: { pipeline_id: this._config.pipeline || "last_used", start_listening: true },
     });
   }
 
@@ -7895,6 +7914,20 @@ class HubbubbRingCard extends LitElement {
       letter-spacing: 0.08em;
       text-transform: uppercase;
       opacity: 0.85;
+    }
+    .sheet-list.mine .colors {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .sheet-list.mine input[type="color"] {
+      width: 100%;
+      height: 34px;
+      padding: 2px;
+      cursor: pointer;
+    }
+    .sheet-list.mine .chip {
+      margin: 0 8px 12px 0;
     }
     .sheet-list.mine input,
     .sheet-list.mine select {
