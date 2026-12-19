@@ -752,7 +752,7 @@ class WhoAmIHandler(_Handler):
                 intent_obj,
                 "I don't know yet. Tell me by saying: this is, and your name.",
             )
-        if source == "told" or (source == "voice" and confidence >= CONFIDENT):
+        if source in ("told", "login") or (source == "voice" and confidence >= CONFIDENT):
             return self._say(intent_obj, f"You're {person}.")
         return self._say(
             intent_obj, f"Probably {person}, but I haven't heard enough "
