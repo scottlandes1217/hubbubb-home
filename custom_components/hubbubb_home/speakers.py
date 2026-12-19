@@ -81,6 +81,8 @@ class SpeakerBook:
         self.last_known: str | None = None
         # (names the camera recognizes in view, when it said so)
         self.in_view: tuple[list[str], float] = ([], 0.0)
+        # Set after setup: a typed or in-app request carries its HA login.
+        self.hass: HomeAssistant | None = None
 
     @property
     def configured(self) -> bool:
@@ -154,11 +156,27 @@ class SpeakerBook:
         """Whose room this puck is in, if it is mapped to one person."""
         return self._devices.get(device_id) if device_id else None
 
+    def login(self, context) -> str | None:
+        """First name of the person whose HA login sent this request."""
+        user_id = getattr(context, "user_id", None)
+        if not (user_id and self.hass):
+            return None
+        for state in self.hass.states.async_all("person"):
+            if state.attributes.get("user_id") == user_id:
+                # "Heather Van Brocklin"; voice profiles go by first name
+                return state.name.split()[0]
+        return None
+
     def resolve(
-        self, device_id: str | None = None
+        self, device_id: str | None = None, context=None
     ) -> tuple[str | None, float, str | None]:
         """-> (person or None, confidence 0..1, source:
-        told|voice|camera|device)."""
+        login|told|voice|camera|device)."""
+        # No satellite means the app or a dashboard, typed or its own mic:
+        # whoever is signed in is asking. Before the voice events, which
+        # belong to a puck somewhere else in the house.
+        if not device_id and (person := self.login(context)):
+            return person, 1.0, "login"
         now = time.time()
         if self._override and now - self._override[1] < OVERRIDE_WINDOW:
             return self._override[0], 1.0, "told"
@@ -184,19 +202,19 @@ class SpeakerBook:
             return self._devices[device_id], 0.5, "device"
         return None, 0.0, None
 
-    def sure_title(self, device_id: str | None = None) -> str:
+    def sure_title(self, device_id: str | None = None, context=None) -> str:
         """The title for a reply: only someone known for sure gets theirs.
 
         A weak voice match is a guess, and a guest guessed as Scott was
         called "sir" - so an unsure match gets no title at all.
         """
-        person, confidence, source = self.resolve(device_id)
+        person, confidence, source = self.resolve(device_id, context)
         sure = source == "told" or confidence >= CONFIDENT
         return self.title_for(person if sure else None)
 
-    def prompt_line(self, device_id: str | None = None) -> str:
+    def prompt_line(self, device_id: str | None = None, context=None) -> str:
         """One sentence about the speaker, for a language model's prompt."""
-        person, confidence, source = self.resolve(device_id)
+        person, confidence, source = self.resolve(device_id, context)
         if person and (source == "told" or confidence >= CONFIDENT):
             return f"The person speaking is {person}."
         if person:

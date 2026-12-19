@@ -278,7 +278,8 @@ class _Handler(intent.IntentHandler):
 
     def _speaker(self, intent_obj: intent.Intent):
         return self._runtime.speakers.resolve(
-            getattr(intent_obj, "device_id", None)
+            getattr(intent_obj, "device_id", None),
+            getattr(intent_obj, "context", None),
         )
 
 

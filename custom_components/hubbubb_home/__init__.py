@@ -305,6 +305,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         voice_conf.get(CONF_VOICE_TOKEN),
         voice_conf.get(CONF_HONORIFICS),
     )
+    speakers.hass = hass
     approvals = Approvals(hass, name, voice_conf.get(CONF_APPROVERS))
 
     runtime = Runtime(
@@ -623,6 +624,7 @@ SERVICE_SCHEMAS: dict[str, vol.Schema] = {
         }
     ),
     "memory_list": vol.Schema({}),
+    "voice_pipeline": vol.Schema({vol.Required("voice"): str}),
     "skills": vol.Schema({}),
     "recipe_find": vol.Schema(
         {
@@ -741,6 +743,33 @@ def _async_register_services(hass: HomeAssistant, runtime: Runtime) -> None:
             ]
         }
 
+    async def voice_pipeline(call: ServiceCall) -> ServiceResponse:
+        """The preferred pipeline in another voice, for one person's screens.
+
+        Creating a pipeline is admin-only over the websocket, and a voice is
+        a pipeline setting, so a non-admin's ring card asks here. One copy
+        per voice, shared by everyone who picks it; the original is untouched.
+        """
+        from homeassistant.components.assist_pipeline import (
+            async_get_pipeline,
+            async_get_pipelines,
+        )
+        from homeassistant.components.assist_pipeline.pipeline import (
+            KEY_ASSIST_PIPELINE,
+        )
+
+        base = async_get_pipeline(hass)
+        voice = call.data["voice"]
+        if voice == base.tts_voice:
+            return {"pipeline_id": base.id}
+        name = f"{base.name} ({voice})"
+        found = next((p for p in async_get_pipelines(hass) if p.name == name), None)
+        if found is None:
+            data = {**base.to_json(), "name": name, "tts_voice": voice}
+            data.pop("id")
+            found = await hass.data[KEY_ASSIST_PIPELINE].pipeline_store.async_create_item(data)
+        return {"pipeline_id": found.id}
+
     async def skills(call: ServiceCall) -> ServiceResponse:
         from .llm_api import agent_tools
 
@@ -855,6 +884,7 @@ def _async_register_services(hass: HomeAssistant, runtime: Runtime) -> None:
         "recipe_web": recipe_web,
         "recipe_find": recipe_find,
         "memory_list": memory_list,
+        "voice_pipeline": voice_pipeline,
         "skills": skills,
         "timer_start": timer_start,
         "timer_cancel": timer_cancel,

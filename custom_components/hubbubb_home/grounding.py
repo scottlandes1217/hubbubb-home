@@ -342,3 +342,33 @@ _LEAKED_CALL = re.compile(r'\w__\w+\s*\(|<tool_call>|^\W*\{\s*"(name|function)"\
 
 def leaked_tool_call(speech: str) -> bool:
     return bool(_LEAKED_CALL.search(speech or ""))
+
+
+ALL_LIGHTS = re.compile(r"\ball (?:of )?(?:the )?lights\b", re.IGNORECASE)
+PERCENT = re.compile(r"\b(\d{1,3})\s*(?:%|percent\b)", re.IGNORECASE)
+
+
+def scope_all_lights(text: str, home: str, scenes=()) -> str | None:
+    """Point "all the lights" at one house's area; -> the new text, or None.
+
+    `home` is the area ("Heather's House"), `scenes` that house's scene names
+    ("Heather's Movie"). Rewritten to the forms Home Assistant's own grammar
+    keeps the area in - "all the lights in X off" and "dim all the lights in
+    X to 40%" match intents that drop it, which would reach the whole house.
+    """
+    if not ALL_LIGHTS.search(text):
+        return None
+    rest = ALL_LIGHTS.sub(" ", text).lower()
+    for scene in scenes:
+        word = scene.split("'s ", 1)[-1].lower()
+        if re.search(rf"\b{re.escape(word)}\b", rest):
+            return f"activate {scene}"
+    where = f"all the lights in {home}"
+    if match := PERCENT.search(rest):
+        return f"set {where} to {match.group(1)} percent"
+    if re.search(r"\boff\b", rest):
+        return f"turn off {where}"
+    if re.search(r"\bon\b", rest):
+        return f"turn on {where}"
+    # colours and the rest: "set all the lights in X to red" keeps the area
+    return ALL_LIGHTS.sub(where, text)

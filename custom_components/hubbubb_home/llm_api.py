@@ -191,7 +191,8 @@ class HubbubbAPI(llm.API):
         # change ~800 tokens from the end (the speaker line, which varies
         # with every voice-match score) re-read all ~15k tokens, 26 s.
         speaker = runtime.speakers.prompt_line(
-            getattr(llm_context, "device_id", None)
+            getattr(llm_context, "device_id", None),
+            getattr(llm_context, "context", None),
         )
         prompt += f"\n\n{speaker}"
         # HA's own date line has no weekday, and a model asked about "today"
@@ -221,7 +222,8 @@ class _RuntimeTool(llm.Tool):
 
     def _speaker(self, llm_context) -> str | None:
         person, _, _ = self._runtime.speakers.resolve(
-            getattr(llm_context, "device_id", None)
+            getattr(llm_context, "device_id", None),
+            getattr(llm_context, "context", None),
         )
         return person
 

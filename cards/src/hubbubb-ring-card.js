@@ -131,6 +131,16 @@ const MOTE_ALPHAS = 16;
 /* Sample rate of the decoded loudness envelope, in bins per second. */
 const ENV_HZ = 50;
 
+/* What a person may set for themselves (see _loadMine). `pipeline` rides
+   along with `voice`: the copy of the house pipeline that speaks in it. */
+const MINE = ["assistant_name", "animation", "voice", "pipeline"];
+const MINE_KEY = "hubbubb-ring-mine";
+const ANIMATIONS = [
+  ["hubbubb", "Hubbubb - ring and bubbles"],
+  ["jarvis-v1", "Jarvis v1 - segments and motes"],
+  ["jarvis-im3", "Jarvis IM3 - folding film, as in the film"],
+];
+
 const COLOR_KEY = {
   idle: "idle_color",
   listening: "listening_color",
@@ -508,6 +518,7 @@ class HubbubbRingCard extends LitElement {
     if (!this._linked) {
       this._linked = true;
       this._openLinked();
+      this._loadMine();
     }
     const stateObj = hass?.states?.[this._config.entity];
     const state = stateObj ? stateObj.state : "unavailable";
@@ -744,6 +755,76 @@ class HubbubbRingCard extends LitElement {
     return this._config?.assistant_name || "Assistant";
   }
 
+  /* Each person's own name, animation and voice, saved to their HA login
+     rather than the dashboard - so they follow them to any screen, a
+     non-admin can set them, and nobody else's ring changes. */
+  async _loadMine() {
+    try {
+      const res = await this._hass.connection.sendMessagePromise({ type: "frontend/get_user_data", key: MINE_KEY });
+      this._setMine(res?.value || {});
+    } catch (_) {}
+  }
+
+  _setMine(mine) {
+    this._mine = Object.fromEntries(Object.entries(mine).filter(([k, v]) => MINE.includes(k) && v));
+    this._config = { ...this._base, ...this._mine };
+    this._particles = null;
+    this._ttsCfg = null;
+    this.requestUpdate();
+  }
+
+  async _openMine() {
+    const sh = (this._sheet = { kind: "mine", items: [], q: "", draft: { ...this._mine } });
+    try {
+      const list = await this._hass.callWS({ type: "assist_pipeline/pipeline/list" });
+      const p = list.pipelines.find((x) => x.id === list.preferred_pipeline) || list.pipelines[0];
+      const res = await this._hass.callWS({ type: "tts/engine/voices", engine_id: p.tts_engine, language: p.tts_language });
+      if (this._sheet === sh) this._sheet = { ...sh, voices: res.voices || [], baseVoice: p.tts_voice };
+    } catch (_) {}
+  }
+
+  async _saveMine() {
+    const sh = this._sheet;
+    const mine = { ...sh.draft };
+    try {
+      if (mine.voice && mine.voice !== sh.baseVoice) {
+        const res = await this._hass.callWS({
+          type: "call_service", domain: "hubbubb_home", service: "voice_pipeline",
+          service_data: { voice: mine.voice }, return_response: true,
+        });
+        mine.pipeline = res.response.pipeline_id;
+      } else {
+        delete mine.voice;
+        delete mine.pipeline;
+      }
+      await this._hass.connection.sendMessagePromise({ type: "frontend/set_user_data", key: MINE_KEY, value: mine });
+    } catch (e) {
+      this._sheet = { ...sh, err: this._errText(e) };
+      return;
+    }
+    this._setMine(mine);
+    this._sheet = null;
+  }
+
+  _renderMine() {
+    const sh = this._sheet;
+    const d = sh.draft;
+    const set = (k) => (e) => (this._sheet = { ...this._sheet, draft: { ...this._sheet.draft, [k]: e.target.value } });
+    const anim = this._mine?.animation || this._base.animation;
+    return html`<div class="sheet-list mine">
+      <label>Name<input type="text" placeholder=${this._base.assistant_name} .value=${d.assistant_name || ""} @input=${set("assistant_name")} /></label>
+      <label>Animation<select @change=${set("animation")}>
+        ${ANIMATIONS.map(([v, l]) => html`<option value=${v} ?selected=${(d.animation || anim) === v}>${l}</option>`)}
+      </select></label>
+      <label>Voice<select @change=${set("voice")}>
+        ${(sh.voices || []).map((v) => html`<option value=${v.voice_id} ?selected=${(d.voice || sh.baseVoice) === v.voice_id}>${v.name}</option>`)}
+      </select></label>
+      ${sh.err ? html`<div class="perr">${sh.err}</div>` : nothing}
+      <div class="dim small">Only for you, on every screen you sign in to. The puck in your room uses its own setting.</div>
+      <button class="chip" @click=${() => this._saveMine()}>Save</button>
+    </div>`;
+  }
+
   setConfig(config) {
     if (!config || !config.entity) {
       throw new Error("hubbubb-ring-card: you need to define an `entity`");
@@ -753,7 +834,8 @@ class HubbubbRingCard extends LitElement {
         `hubbubb-ring-card: entity must be in the ${SATELLITE_DOMAIN} domain`
       );
     }
-    this._config = { ...DEFAULTS, ...config };
+    this._base = { ...DEFAULTS, ...config };
+    this._config = { ...this._base, ...this._mine };
     this._particles = null; // rebuild the field on the next frame
     this._mpResolved = undefined;
     if (config.build_page) this._setBuild(true, false);
@@ -1033,7 +1115,7 @@ class HubbubbRingCard extends LitElement {
       const pipes = list?.pipelines || [];
       const pick = pipes.find((p) => p.id === list.preferred_pipeline) || pipes[0];
       if (!pick?.tts_engine) return null;
-      this._ttsCfg = { engine_id: pick.tts_engine, language: pick.tts_language, voice: pick.tts_voice };
+      this._ttsCfg = { engine_id: pick.tts_engine, language: pick.tts_language, voice: this._config.voice || pick.tts_voice };
     }
     const cfg = this._ttsCfg;
     const res = await hass.callApi("POST", "tts_get_url", {
@@ -3090,6 +3172,7 @@ class HubbubbRingCard extends LitElement {
         (ev) => this._voiceEvent(ev),
         {
           type: "assist_pipeline/run",
+          ...(this._config.pipeline ? { pipeline: this._config.pipeline } : {}),
           start_stage: "stt",
           end_stage: mode === "dictate" ? "stt" : "tts",
           input: { sample_rate: 16000 },
@@ -6070,10 +6153,12 @@ class HubbubbRingCard extends LitElement {
     return html`<div class="sheet ${sh.kind}" @click=${(e) => e.target === e.currentTarget && (this._sheet = null)}>
       <div class="sheet-box">
         <div class="sheet-head">
-          <span>${sh.kind === "memories" ? "Memories" : sh.kind === "todos" ? "To-do lists" : sh.kind === "calendar" ? "Calendar" : sh.kind === "review" ? "Nightly review" : `What ${this._name} can do`}</span>
+          <span>${sh.kind === "mine" ? `Your ${this._name}` : sh.kind === "memories" ? "Memories" : sh.kind === "todos" ? "To-do lists" : sh.kind === "calendar" ? "Calendar" : sh.kind === "review" ? "Nightly review" : `What ${this._name} can do`}</span>
           <button class="sheet-x" title="Close" @click=${() => (this._sheet = null)}>×</button>
         </div>
-        ${sh.kind === "review"
+        ${sh.kind === "mine"
+          ? this._renderMine()
+          : sh.kind === "review"
           ? html`<div class="sheet-list review-host">${this._reviewBox}</div>`
           : sh.kind === "calendar"
           ? html`<hubbubb-calendar .hass=${this._hass}></hubbubb-calendar>`
@@ -6760,6 +6845,11 @@ class HubbubbRingCard extends LitElement {
             ${build ? html`<span class="mode-back">‹</span>` : html`<svg viewBox="0 0 24 24"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7L12 2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 12h7M12 8.5v7" stroke="currentColor" stroke-width="1.5"/></svg>`}
           </button>`
             : nothing}
+          ${this._config.dock === false || build || this._config.build_page
+            ? nothing
+            : html`<button class="mode mine" title=${`Your ${this._name} - name, look and voice`} aria-label="Personalise" @click=${() => this._openMine()}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg>
+              </button>`}
           ${announce === null
             ? nothing
             : html`<button
@@ -7795,6 +7885,28 @@ class HubbubbRingCard extends LitElement {
     .mode.bell {
       left: auto;
       right: 44px;
+    }
+    .sheet-list.mine label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .sheet-list.mine input,
+    .sheet-list.mine select {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(var(--jr-line), 0.4);
+      background: rgba(0, 10, 16, 0.6);
+      color: inherit;
+      font: inherit;
+      font-size: 14px;
+      text-transform: none;
+      letter-spacing: normal;
     }
     /* fill is set as a presentation attribute on the path, which still takes
        part in the cascade - so the swap eases instead of snapping. */
@@ -9155,11 +9267,7 @@ const EDITOR_SCHEMA = [
     selector: {
       select: {
         mode: "dropdown",
-        options: [
-          { value: "hubbubb", label: "Hubbubb - ring and bubbles" },
-          { value: "jarvis-v1", label: "Jarvis v1 - segments and motes" },
-          { value: "jarvis-im3", label: "Jarvis IM3 - folding film, as in the film" },
-        ],
+        options: ANIMATIONS.map(([value, label]) => ({ value, label })),
       },
     },
   },

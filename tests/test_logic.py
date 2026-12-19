@@ -475,6 +475,46 @@ def test_speaker_resolution_precedence():
     assert book.resolve("puck-bedroom") == ("Dana", 1.0, "told")
 
 
+def test_a_login_names_the_app_speaker_but_not_a_puck():
+    import time as _time
+    from types import SimpleNamespace as NS
+
+    book = SpeakerBook(None, "", "puck-bedroom: Vega")
+    book.hass = NS(states=NS(async_all=lambda domain: [
+        NS(name="Heather Van Brocklin", attributes={"user_id": "u-h"}),
+    ]))
+    book.record({"person": "Scott", "confidence": 0.9, "ts": _time.time()})
+    book.set_override("Dana")
+    app = NS(user_id="u-h")
+    # the app or a dashboard: the login, ahead of the puck's voice and "this is"
+    assert book.resolve(None, app) == ("Heather", 1.0, "login")
+    assert book.sure_title(None, app) == "sir"  # no honorifics configured
+    # a puck is whoever it hears, whatever login the pipeline ran under
+    assert book.resolve("puck-bedroom", app)[0] == "Dana"
+    # an unknown login falls back to the old order
+    assert book.resolve(None, NS(user_id="nobody"))[0] == "Dana"
+
+
+def test_all_lights_scoped_to_another_house():
+    from hubbubb_home.grounding import scope_all_lights
+
+    home, scenes = "Heather's House", ["Heather's Movie", "Heather's Lights Off"]
+    where = "all the lights in Heather's House"
+    cases = {
+        "turn off all the lights": f"turn off {where}",
+        "turn all of the lights off": f"turn off {where}",
+        "all lights off": f"turn off {where}",
+        "switch on all lights": f"turn on {where}",
+        "dim all the lights to 40%": f"set {where} to 40 percent",
+        "set all lights to 25 percent": f"set {where} to 25 percent",
+        "set all the lights to movie": "activate Heather's Movie",
+        "set all the lights to red": f"set {where} to red",
+    }
+    for said, want in cases.items():
+        assert scope_all_lights(said, home, scenes) == want, said
+    assert scope_all_lights("turn off the kitchen light", home, scenes) is None
+
+
 def test_camera_presence_sits_between_sure_and_unsure_voice():
     import time as _time
     from hubbubb_home.speakers import CAMERA_WINDOW

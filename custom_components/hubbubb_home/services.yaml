@@ -60,6 +60,12 @@ recipe_web:
       default: 5
       selector: { number: { min: 1, max: 10 } }
 memory_list: {}
+voice_pipeline:
+  fields:
+    voice:
+      required: true
+      example: "af_heart"
+      selector: { text: }
 skills: {}
 recipe_find:
   fields:

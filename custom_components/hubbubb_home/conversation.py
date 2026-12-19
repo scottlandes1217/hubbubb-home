@@ -27,11 +27,14 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CALL_SERVICE, MATCH_ALL
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.intent import IntentResponse, IntentResponseType
 
 from .companion import CompanionError
-from .grounding import leaked_tool_call, nothing_changed, same_request, tool_trace
+from .grounding import (
+    leaked_tool_call, nothing_changed, same_request, scope_all_lights, tool_trace,
+)
 from .const import (
     CONF_ACK,
     CONF_ANNOUNCE,
@@ -106,7 +109,9 @@ class CompanionConversationEntity(conversation.ConversationEntity):
         response = IntentResponse(language=user_input.language)
         # The coding agent gets the speaker's name when the house knows it,
         # so its sessions and replies can be theirs.
-        person, _, _ = self._runtime.speakers.resolve(user_input.device_id)
+        person, _, _ = self._runtime.speakers.resolve(
+            user_input.device_id, user_input.context
+        )
         text = f"[{person}] {user_input.text}" if person else user_input.text
         try:
             await self._runtime.companion.async_call("prompt", {"text": text})
@@ -249,7 +254,9 @@ class FrontDoorConversationEntity(conversation.ConversationEntity):
     ) -> conversation.ConversationResult:
         result = await self._turn(user_input, chat_log)
         reply = result.response.speech.get("plain", {}).get("speech", "")
-        person, _, _ = self._runtime.speakers.resolve(user_input.device_id)
+        person, _, _ = self._runtime.speakers.resolve(
+            user_input.device_id, user_input.context
+        )
         self._runtime.said(person or "the speaker", user_input.text)
         self._runtime.said("you", reply)
         # The ring card subtitles the puck from this: it cannot see the
@@ -286,6 +293,15 @@ class FrontDoorConversationEntity(conversation.ConversationEntity):
             self._asked = time.time()
             return self._reply(user_input, chat_log, ASK, ask=True)
 
+        if (home := self._home(user_input)) and (scoped := scope_all_lights(
+            user_input.text, home, [
+                s.name for s in self.hass.states.async_all(("scene", "script"))
+                if s.name.startswith(home.rsplit(" ", 1)[0] + " ")
+            ],
+        )):
+            _LOGGER.info("%r -> %r", user_input.text, scoped)
+            user_input = dataclasses.replace(user_input, text=scoped)
+
         calls: dict[str, tuple[str, str | None]] = {}
         unsub = self.hass.bus.async_listen(
             EVENT_CALL_SERVICE, self._watch(user_input.context.id, calls)
@@ -310,13 +326,31 @@ class FrontDoorConversationEntity(conversation.ConversationEntity):
             speech = self._stuck_reply(stuck, calls)
         speech = address(
             " ".join(p for p in (greeting, speech) if p),
-            speakers.sure_title(user_input.device_id),
+            speakers.sure_title(user_input.device_id, user_input.context),
         )
         result.response.async_set_speech(speech)
         return conversation.ConversationResult(
             response=result.response,
             conversation_id=cid,
             continue_conversation=result.continue_conversation,
+        )
+
+    def _home(self, user_input) -> str | None:
+        """The other house this request is about, or None for this one.
+
+        A house is an area called "<Name>'s House". A puck counts for the
+        house it sits in, whoever talks to it; the app and dashboards count
+        for the signed-in person's house, when they have one.
+        """
+        areas = ar.async_get(self.hass)
+        if user_input.device_id:
+            device = dr.async_get(self.hass).async_get(user_input.device_id)
+            area = areas.async_get_area(device.area_id) if device and device.area_id else None
+            return area.name if area and area.name.lower().endswith("'s house") else None
+        person = self._runtime.speakers.login(user_input.context)
+        want = f"{person}'s house".lower() if person else None
+        return next(
+            (a.name for a in areas.async_list_areas() if a.name.lower() == want), None
         )
 
     def _watch(self, context_id: str, calls: dict):
