@@ -7581,7 +7581,7 @@ class HubbubbRingCard extends LitElement {
     /* Phones: calendar, to-do lists and review fill the screen edge to edge,
        pinned to the visible viewport like build mode's panel, instead of a
        box floating in a margin. */
-    @media (max-width: 620px), (max-height: 500px) and (pointer: coarse) {
+    @media (max-width: 620px), (max-height: 500px) and (pointer: coarse), (max-width: 1000px) and (max-height: 1000px) and (pointer: coarse) {
       .sheet.review,
       .sheet.calendar,
       .sheet.todos {
@@ -9103,8 +9103,12 @@ class HubbubbRingCard extends LitElement {
        Coarse pointer keeps a short desktop window on the desktop layout.
        Build mode is a full-screen overlay pinned to the visual
        viewport — the keyboard shrinks it instead of scrolling the dashboard,
-       so the composer always sits right on top of the keyboard. */
-    @media (max-width: 620px), (max-height: 500px) and (pointer: coarse) {
+       so the composer always sits right on top of the keyboard.
+       The third clause is the iPhone Duo opened (669x869 portrait, 951x669
+       landscape, measured): too big for the phone sizes, but on the desktop
+       layout its keyboard covered the message box. Every iPad is over 1000
+       on at least one side, so they keep the desktop console. */
+    @media (max-width: 620px), (max-height: 500px) and (pointer: coarse), (max-width: 1000px) and (max-height: 1000px) and (pointer: coarse) {
       .panel {
         flex-direction: column;
       }
