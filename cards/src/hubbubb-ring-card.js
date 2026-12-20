@@ -459,19 +459,37 @@ const parseColor = (c) => {
   return [53, 224, 255];
 };
 
-/* The display's own corner radius, in CSS px, so a panel corner that lands on
-   a screen corner hugs it exactly. The web has no way to read it, so these
-   are measured on the device (the MacRemote app reports UIScreen's
-   _displayCornerRadius to ~/Library/Logs/mac-remote-notes.log). Keyed by the
-   screen's portrait width x height in points; unknown phones get 56, which
-   clears every current iPhone. */
-const DISPLAY_RADII = {
-  "669x951": 59, // iPhone Duo, open (measured 2026-12-20)
-  "466x678": 59, // iPhone Duo, closed: the cover screen (measured in the simulator)
-};
-function displayRadius() {
-  const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
-  return DISPLAY_RADII[`${w}x${h}`] || 56;
+/* The display's own corners, in CSS px, so a panel corner that lands on a
+   screen corner hugs it exactly. The web cannot read them and iOS's single
+   _displayCornerRadius (59 on both Duo screens) is wrong for both, so these
+   are the tightest circles that stay on the glass, fitted to the simulator's
+   display masks (2026-12-20). The Duo's closed cover screen is lopsided: the
+   hinge-side corners are nearly square (7.3pt), the outer ones 64.7pt. The
+   outer edge is where the camera strip is (the one inset of 60+), so the hinge
+   side is the opposite one, whichever way the phone is turned. */
+function safeInsets() {
+  const p = document.createElement("div");
+  p.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) " +
+    "env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+  document.body.appendChild(p);
+  const cs = getComputedStyle(p);
+  const ins = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(parseFloat);
+  p.remove();
+  return ins;  // top, right, bottom, left
+}
+function displayCorners(ins) {  // -> [top-left, top-right, bottom-right, bottom-left]
+  const lo = Math.min(innerWidth, innerHeight), hi = Math.max(innerWidth, innerHeight);
+  if (lo <= 480 && hi <= 700) {  // Duo closed: 466x678
+    const outer = ins.findIndex((v) => v >= 60);
+    if (outer >= 0) {
+      const hinge = (outer + 2) % 4;
+      // the two corners on each side: top=tl,tr right=tr,br bottom=br,bl left=bl,tl
+      const onHinge = [[0, 1], [1, 2], [2, 3], [3, 0]][hinge];
+      return [0, 1, 2, 3].map((c) => (onHinge.includes(c) ? 8 : 65));
+    }
+  }
+  if (lo >= 640 && lo <= 700 && hi >= 860 && hi <= 960) return [58, 58, 58, 58];  // Duo open
+  return [56, 56, 56, 56];  // clears every current iPhone
 }
 
 class HubbubbRingCard extends LitElement {
@@ -1370,9 +1388,15 @@ class HubbubbRingCard extends LitElement {
     }
     this._vvMax = Math.max(this._vvMax || 0, h);
     const flushToScreen = h >= this._vvMax - 4;
-    const r = `${displayRadius()}px`;
-    this.style.setProperty("--jr-devr", r);
-    this.style.setProperty("--jr-botr", flushToScreen ? r : "16px");
+    const ins = safeInsets();
+    const [tl, tr, br, bl] = displayCorners(ins);
+    // top corners meet the screen's only when nothing (a status bar) sits above the panel
+    const top = (r) => `${ins[0] > 0 ? 18 : r}px`;
+    this.style.setProperty("--jr-r-tl", top(tl));
+    this.style.setProperty("--jr-r-tr", top(tr));
+    this.style.setProperty("--jr-r-br", flushToScreen ? `${br}px` : "16px");
+    this.style.setProperty("--jr-r-bl", flushToScreen ? `${bl}px` : "16px");
+    this.style.setProperty("--jr-botr", flushToScreen ? `${Math.max(br, bl)}px` : "16px");
   }
 
   /* TEMPORARY (iPhone Duo layout work, 2026-12-20): report what this device
@@ -1382,13 +1406,7 @@ class HubbubbRingCard extends LitElement {
      Mac with ~/.claude/hooks/ha-events.py. Remove once the Duo layout is done. */
   _layoutProbe() {
     try {
-      const p = document.createElement("div");
-      p.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) " +
-        "env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
-      document.body.appendChild(p);
-      const cs = getComputedStyle(p);
-      const ins = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(parseFloat);
-      p.remove();
+      const ins = safeInsets();
       const box = (sel) => {
         const el = this.shadowRoot && this.shadowRoot.querySelector(sel);
         if (!el) return null;
@@ -1402,7 +1420,7 @@ class HubbubbRingCard extends LitElement {
         event_data: {
           screen: [screen.width, screen.height], inner: [innerWidth, innerHeight],
           vv: [Math.round(vv.width), Math.round(vv.height), Math.round(vv.offsetTop || 0)],
-          ins, radius: getComputedStyle(this).getPropertyValue("--jr-devr").trim(),
+          ins, radius: ["tl", "tr", "br", "bl"].map((c) => getComputedStyle(this).getPropertyValue(`--jr-r-${c}`).trim()),
           panel: box(".panel"), composer: box(".composer"),
           typing: !!(ae && ae.tagName === "TEXTAREA"), build: !!box(".wrap.build"),
         },
@@ -9168,14 +9186,13 @@ class HubbubbRingCard extends LitElement {
         z-index: 20;
         /* The panel runs edge to edge, so wherever one of its corners lands
            on a corner of the screen it takes the display's own radius
-           (--jr-devr, measured per device, see _syncCorner) and hugs it.
+           (--jr-r-*, measured per device and per corner, see displayCorners)
+           and hugs it.
            Top corners: only when nothing sits above the panel - the Duo's
            closed cover screen puts the clock at the side, so its top inset is
            0; with a normal status bar (inset 20+) the calc drops below 18px. */
-        border-radius:
-          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
-          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
-          var(--jr-botr, 56px) var(--jr-botr, 56px);
+        border-radius: var(--jr-r-tl, 18px) var(--jr-r-tr, 18px)
+          var(--jr-r-br, 56px) var(--jr-r-bl, 56px);
         /* Tight at the bottom: the composer is the last thing in the panel and
            a full 12px under it read as dead space. The sides and top keep
            their breathing room. */
@@ -9221,14 +9238,13 @@ class HubbubbRingCard extends LitElement {
         z-index: 20;
         /* The panel runs edge to edge, so wherever one of its corners lands
            on a corner of the screen it takes the display's own radius
-           (--jr-devr, measured per device, see _syncCorner) and hugs it.
+           (--jr-r-*, measured per device and per corner, see displayCorners)
+           and hugs it.
            Top corners: only when nothing sits above the panel - the Duo's
            closed cover screen puts the clock at the side, so its top inset is
            0; with a normal status bar (inset 20+) the calc drops below 18px. */
-        border-radius:
-          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
-          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
-          var(--jr-botr, 56px) var(--jr-botr, 56px);
+        border-radius: var(--jr-r-tl, 18px) var(--jr-r-tr, 18px)
+          var(--jr-r-br, 56px) var(--jr-r-bl, 56px);
         /* Tight at the bottom: the composer is the last thing in the panel and
            a full 12px under it read as dead space. The sides and top keep
            their breathing room. */
@@ -9247,8 +9263,8 @@ class HubbubbRingCard extends LitElement {
          gap between them looks like a mistake. */
       .cbox {
         border-radius: 6px 6px
-          max(6px, calc(var(--jr-botr, 16px) - 14px))
-          max(6px, calc(var(--jr-botr, 16px) - 14px));
+          max(6px, calc(var(--jr-r-br, 16px) - 14px))
+          max(6px, calc(var(--jr-r-bl, 16px) - 14px));
       }
       /* iPhone Duo, closed: the reserved strip on the right only holds the
          clock and camera at the top, so the message box at the bottom runs
