@@ -467,6 +467,7 @@ const parseColor = (c) => {
    clears every current iPhone. */
 const DISPLAY_RADII = {
   "669x951": 59, // iPhone Duo, open (measured 2026-12-20)
+  "466x678": 59, // iPhone Duo, closed: the cover screen (measured in the simulator)
 };
 function displayRadius() {
   const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
