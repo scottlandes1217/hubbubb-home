@@ -479,7 +479,14 @@ function safeInsets() {
 }
 function displayCorners(ins) {  // -> [top-left, top-right, bottom-right, bottom-left]
   const lo = Math.min(innerWidth, innerHeight), hi = Math.max(innerWidth, innerHeight);
-  if (lo <= 480 && hi <= 700) {  // Duo closed: 466x678
+  // Duo open in landscape, Split View: one 469x669 half, nearly the cover's
+  // size, so the cover is matched on its exact 678 height. The half that
+  // reaches the screen edge keeps that edge's 58pt corners; the divider side
+  // gets a small radius. The camera strip (right inset) marks the right half.
+  if (lo >= 440 && lo <= 500 && hi >= 660 && hi <= 672) {
+    return ins[1] >= 60 ? [18, 58, 58, 18] : [58, 18, 18, 58];
+  }
+  if (lo <= 480 && hi >= 674 && hi <= 682) {  // Duo closed: 466x678
     const outer = ins.findIndex((v) => v >= 60);
     if (outer >= 0) {
       const hinge = (outer + 2) % 4;
@@ -1444,6 +1451,10 @@ class HubbubbRingCard extends LitElement {
       this._vvH = h;
       this.style.setProperty("--jr-vvh", `${h}px`);
       this._syncCorner(h);
+      // a rotation reports the new height before innerWidth catches up, so
+      // work the corners out again once it has settled
+      clearTimeout(this._cornerT);
+      this._cornerT = setTimeout(() => this._syncCorner(this._vvH), 350);
       clearTimeout(this._probeT);
       this._probeT = setTimeout(() => this._layoutProbe(), 400);
     }

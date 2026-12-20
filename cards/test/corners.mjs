@@ -19,4 +19,6 @@ assert.deepEqual(at(669, 869, [0, 0, 34, 0]), [18, 18, 58, 58], "Duo open, portr
 assert.deepEqual(at(669, 951, [0, 0, 34, 0]), [58, 58, 58, 58], "Duo open, portrait, full height");
 assert.deepEqual(at(951, 669, [0, 84, 34, 0]), [58, 58, 58, 58], "Duo open, landscape");
 assert.deepEqual(at(393, 852, [59, 0, 34, 0]), [56, 56, 56, 56], "an ordinary iPhone");
+assert.deepEqual(at(469, 669, [0, 84, 34, 0]), [18, 58, 58, 18], "Split View, right half (camera side)");
+assert.deepEqual(at(469, 669, [0, 0, 34, 0]), [58, 18, 18, 58], "Split View, left half");
 console.log("corners ok");
