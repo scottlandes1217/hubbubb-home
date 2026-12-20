@@ -488,7 +488,11 @@ function displayCorners(ins) {  // -> [top-left, top-right, bottom-right, bottom
       return [0, 1, 2, 3].map((c) => (onHinge.includes(c) ? 8 : 65));
     }
   }
-  if (lo >= 640 && lo <= 700 && hi >= 860 && hi <= 960) return [58, 58, 58, 58];  // Duo open
+  if (lo >= 640 && lo <= 700 && hi >= 860 && hi <= 960) {  // Duo open
+    // portrait: the HA app keeps the top 82pt (669x869 of 951), so the panel's
+    // top edge is mid-screen, not at the glass corners
+    return innerHeight > innerWidth && innerHeight < 940 ? [18, 18, 58, 58] : [58, 58, 58, 58];
+  }
   return [56, 56, 56, 56];  // clears every current iPhone
 }
 
