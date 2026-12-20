@@ -459,6 +459,20 @@ const parseColor = (c) => {
   return [53, 224, 255];
 };
 
+/* The display's own corner radius, in CSS px, so a panel corner that lands on
+   a screen corner hugs it exactly. The web has no way to read it, so these
+   are measured on the device (the MacRemote app reports UIScreen's
+   _displayCornerRadius to ~/Library/Logs/mac-remote-notes.log). Keyed by the
+   screen's portrait width x height in points; unknown phones get 56, which
+   clears every current iPhone. */
+const DISPLAY_RADII = {
+  "669x951": 59, // iPhone Duo, open (measured 2026-12-20)
+};
+function displayRadius() {
+  const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+  return DISPLAY_RADII[`${w}x${h}`] || 56;
+}
+
 class HubbubbRingCard extends LitElement {
   static build = BUILD;
   static version = CARD_VERSION;
@@ -1355,11 +1369,9 @@ class HubbubbRingCard extends LitElement {
     }
     this._vvMax = Math.max(this._vvMax || 0, h);
     const flushToScreen = h >= this._vvMax - 4;
-    this.style.setProperty("--jr-botr", flushToScreen ? "56px" : "16px");
-    // bottom-right: with a reserved strip on the right (Duo cover screen) this
-    // corner is the display's own corner, rounder than the iPhone's 56px
-    this.style.setProperty("--jr-botr-r", flushToScreen
-      ? "max(56px, min(72px, env(safe-area-inset-right, 0px)))" : "16px");
+    const r = `${displayRadius()}px`;
+    this.style.setProperty("--jr-devr", r);
+    this.style.setProperty("--jr-botr", flushToScreen ? r : "16px");
   }
 
   /* Pin the phone overlay to the VISIBLE viewport: when the keyboard opens,
@@ -9112,14 +9124,16 @@ class HubbubbRingCard extends LitElement {
            below the fold, behind the keyboard */
         box-sizing: border-box;
         z-index: 20;
-        /* Cosmetic now, not corner-clearance: both horizontal edges are
-           already outside the curve, so a modest radius is enough. Except on
-           the right when that side has a reserved strip (the iPhone Duo's
-           closed cover screen puts the clock and camera there): the panel's
-           right edge is then the screen edge, top and bottom corners included,
-           so it takes the display's curve (--jr-botr-r, see _syncCorner). */
-        border-radius: 18px max(18px, min(72px, env(safe-area-inset-right, 0px)))
-          var(--jr-botr-r, var(--jr-botr, 56px)) var(--jr-botr, 56px);
+        /* The panel runs edge to edge, so wherever one of its corners lands
+           on a corner of the screen it takes the display's own radius
+           (--jr-devr, measured per device, see _syncCorner) and hugs it.
+           Top corners: only when nothing sits above the panel - the Duo's
+           closed cover screen puts the clock at the side, so its top inset is
+           0; with a normal status bar (inset 20+) the calc drops below 18px. */
+        border-radius:
+          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
+          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
+          var(--jr-botr, 56px) var(--jr-botr, 56px);
         /* Tight at the bottom: the composer is the last thing in the panel and
            a full 12px under it read as dead space. The sides and top keep
            their breathing room. */
@@ -9163,14 +9177,16 @@ class HubbubbRingCard extends LitElement {
         height: calc(var(--jr-vvh, 100dvh) - env(safe-area-inset-top, 0px));
         box-sizing: border-box;
         z-index: 20;
-        /* Cosmetic now, not corner-clearance: both horizontal edges are
-           already outside the curve, so a modest radius is enough. Except on
-           the right when that side has a reserved strip (the iPhone Duo's
-           closed cover screen puts the clock and camera there): the panel's
-           right edge is then the screen edge, top and bottom corners included,
-           so it takes the display's curve (--jr-botr-r, see _syncCorner). */
-        border-radius: 18px max(18px, min(72px, env(safe-area-inset-right, 0px)))
-          var(--jr-botr-r, var(--jr-botr, 56px)) var(--jr-botr, 56px);
+        /* The panel runs edge to edge, so wherever one of its corners lands
+           on a corner of the screen it takes the display's own radius
+           (--jr-devr, measured per device, see _syncCorner) and hugs it.
+           Top corners: only when nothing sits above the panel - the Duo's
+           closed cover screen puts the clock at the side, so its top inset is
+           0; with a normal status bar (inset 20+) the calc drops below 18px. */
+        border-radius:
+          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
+          max(18px, calc(var(--jr-devr, 56px) - 10 * env(safe-area-inset-top, 0px)))
+          var(--jr-botr, 56px) var(--jr-botr, 56px);
         /* Tight at the bottom: the composer is the last thing in the panel and
            a full 12px under it read as dead space. The sides and top keep
            their breathing room. */
@@ -9189,7 +9205,7 @@ class HubbubbRingCard extends LitElement {
          gap between them looks like a mistake. */
       .cbox {
         border-radius: 6px 6px
-          max(6px, calc(var(--jr-botr-r, var(--jr-botr, 16px)) - 14px))
+          max(6px, calc(var(--jr-botr, 16px) - 14px))
           max(6px, calc(var(--jr-botr, 16px) - 14px));
       }
       /* iPhone Duo, closed: the reserved strip on the right only holds the
