@@ -3269,14 +3269,19 @@ void main() {
           max(6px, calc(var(--jr-r-br, 16px) - 14px))
           max(6px, calc(var(--jr-r-bl, 16px) - 14px));
       }
-      /* iPhone Duo, closed: the reserved strip on the right only holds the
-         clock and camera at the top, so the message box at the bottom runs
-         under it to the panel's normal 14px edge instead of stopping short.
-         Portrait only: in landscape the right inset is the notch, full height. */
-      @media (orientation: portrait) {
-        .wrap.build .composer {
-          margin-right: calc(14px - max(14px, env(safe-area-inset-right, 0px)));
-        }
+      /* A reserved strip on the right (the Duo's clock and camera, closed or
+         open in landscape; an iPhone's notch in landscape) only matters near
+         its top or middle, so the message box at the bottom runs under it to
+         the panel's normal 14px edge instead of leaving a gap. */
+      .wrap.build .composer {
+        margin-right: calc(14px - max(14px, env(safe-area-inset-right, 0px)));
+      }
+      /* The header's first button sits in the top-left corner; with a big
+         screen corner there (58pt on the opened Duo in landscape) the curve
+         cut into it. Step it in by enough to clear the curve at button height;
+         0 for the small corners. */
+      .wrap.build .phead {
+        padding-left: max(0px, calc(var(--jr-r-tl, 18px) * 0.45 - 14px));
       }
     }
 
