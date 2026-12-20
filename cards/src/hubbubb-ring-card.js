@@ -1410,35 +1410,6 @@ class HubbubbRingCard extends LitElement {
     this.style.setProperty("--jr-botr", flushToScreen ? `${Math.max(br, bl)}px` : "16px");
   }
 
-  /* TEMPORARY (iPhone Duo layout work, 2026-12-20): report what this device
-     really gives the page - screen size, safe-area insets, visual viewport,
-     where the panel and composer landed - as a jarvis_layout_probe event, on
-     every viewport resize (rotation, Split View, keyboard). Watched from the
-     Mac with ~/.claude/hooks/ha-events.py. Remove once the Duo layout is done. */
-  _layoutProbe() {
-    try {
-      const ins = safeInsets();
-      const box = (sel) => {
-        const el = this.shadowRoot && this.shadowRoot.querySelector(sel);
-        if (!el) return null;
-        const r = el.getBoundingClientRect();
-        return [r.x, r.y, r.width, r.height].map(Math.round);
-      };
-      const vv = window.visualViewport || {};
-      const ae = this.shadowRoot && this.shadowRoot.activeElement;
-      this.hass && this.hass.connection.sendMessage({
-        type: "fire_event", event_type: "jarvis_layout_probe",
-        event_data: {
-          screen: [screen.width, screen.height], inner: [innerWidth, innerHeight],
-          vv: [Math.round(vv.width), Math.round(vv.height), Math.round(vv.offsetTop || 0)],
-          ins, radius: ["tl", "tr", "br", "bl"].map((c) => getComputedStyle(this).getPropertyValue(`--jr-r-${c}`).trim()),
-          panel: box(".panel"), composer: box(".composer"),
-          typing: !!(ae && ae.tagName === "TEXTAREA"), build: !!box(".wrap.build"),
-        },
-      }).catch(() => {});
-    } catch (e) { /* probe only */ }
-  }
-
   /* Pin the phone overlay to the VISIBLE viewport: when the keyboard opens,
      the panel shrinks to the space above it and the composer stays put. */
   _vvSync() {
@@ -1455,8 +1426,6 @@ class HubbubbRingCard extends LitElement {
       // work the corners out again once it has settled
       clearTimeout(this._cornerT);
       this._cornerT = setTimeout(() => this._syncCorner(this._vvH), 350);
-      clearTimeout(this._probeT);
-      this._probeT = setTimeout(() => this._layoutProbe(), 400);
     }
     // WebKit #191204: with the keyboard up iOS makes the document scrollable
     // and position:fixed elements ride that scroll, so the panel's offset has
