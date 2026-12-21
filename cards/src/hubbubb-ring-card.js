@@ -1404,6 +1404,7 @@ class HubbubbRingCard extends LitElement {
     const [tl, tr, br, bl] = displayCorners(ins);
     // the Duo's clock + Wi-Fi strip: build mode's buttons move into it
     this.toggleAttribute("strip", ins[1] >= 60);
+    this.toggleAttribute("kb", !flushToScreen);
     // top corners meet the screen's only when nothing (a status bar) sits above the panel
     const top = (r) => `${ins[0] > 0 ? 18 : r}px`;
     this.style.setProperty("--jr-r-tl", top(tl));
@@ -8120,6 +8121,9 @@ class HubbubbRingCard extends LitElement {
     }
     :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + 224px); }
     :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + 276px); }
+    /* Keyboard up: the panel shrinks to the strip's middle, where they would
+       cover Send and hang off the bottom, so they go back in the header. */
+    :host([strip][kb]) .wrap.build .phead .session-tool { position: static; }
     .screen-tool[aria-pressed="true"] { background: rgba(var(--jr-glow), .2); }
     .phead {
       display: flex;
