@@ -8129,24 +8129,23 @@ class HubbubbRingCard extends LitElement {
     .phead .home { display: none; }
     /* The Duo's right strip (clock, Wi-Fi): Home, Mac screen and End stack
        in it beside the message box, which stops at the strip; the newer
-       iPhone habit of keeping controls on that side. Measured up from the
-       visible bottom like the box itself (the panel's bottom padding + the
-       composer's 1px edge = 12px) and sized to span the box exactly
-       (3 x 32px + 2 x 3px = its 102px), top to top and bottom to bottom;
-       they ride the keyboard. 30px in from the edge so the 65pt outer
-       corner's curve misses the bottom one. */
+       iPhone habit of keeping controls on that side. Centred in the strip,
+       measured up from the visible bottom (so they ride the keyboard), the
+       lowest 42px up: clear of the 65pt outer corner's curve and level with
+       the box. */
     :host([strip]) .wrap.build .phead .session-tool {
       display: inline-flex;
       position: fixed;
       z-index: 6;
-      right: 30px;
-      width: 32px;
-      height: 32px;
-      --mdc-icon-size: 18px;
-      top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 114px);
+      right: calc((env(safe-area-inset-right, 0px) - 40px) / 2);
+      top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 174px);
     }
-    :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 79px); }
-    :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 44px); }
+    :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 128px); }
+    :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 82px); }
+    /* keyboard up: no corner to clear, and the stack must stay under the Wi-Fi */
+    :host([strip][kb]) .wrap.build .phead .session-tool { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 140px); }
+    :host([strip][kb]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 94px); }
+    :host([strip][kb]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 48px); }
     .screen-tool[aria-pressed="true"] { background: rgba(var(--jr-glow), .2); }
     .phead {
       display: flex;
