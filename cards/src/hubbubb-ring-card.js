@@ -988,6 +988,8 @@ class HubbubbRingCard extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this._onLocation = () => this._hass && this._openLinked();
+    window.addEventListener("location-changed", this._onLocation);
     this._fillSideStrip();
     this._onVisibility = () => this._pump();
     document.addEventListener?.("visibilitychange", this._onVisibility);
@@ -1010,6 +1012,7 @@ class HubbubbRingCard extends LitElement {
   }
 
   disconnectedCallback() {
+    window.removeEventListener("location-changed", this._onLocation);
     this._cancelLogFollow();
     for (const unsub of this._speechUnsubs || []) {
       try { unsub(); } catch (e) {}
@@ -3116,7 +3119,22 @@ class HubbubbRingCard extends LitElement {
       history.replaceState(history.state, "", want + location.search);
   }
 
+  /* <dashboard>/<view>/open/<calendar|todos|review|build> opens that screen,
+     then the address drops back to the view's. The home-screen widget's
+     buttons land here (homeassistant://navigate/...), so this also runs on
+     every in-app navigation, not just the first load. */
   _openLinked() {
+    const o = location.pathname.match(/\/open\/(\w+)$/);
+    if (o) {
+      history.replaceState(history.state, "", location.pathname.replace(/\/open\/\w+$/, "") + location.search);
+      ({
+        calendar: () => this._openCalendar(),
+        todos: () => this._openTodos(),
+        review: () => this._openReview(),
+        build: () => this._setBuild(true),
+      })[o[1]]?.();
+      return;
+    }
     const m = location.pathname.match(/\/session\/([^/]+)$/);
     if (!m) return;
     this._restored = true; // the address wins over whatever was open last
