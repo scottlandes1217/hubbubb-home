@@ -3140,12 +3140,6 @@ class HubbubbRingCard extends LitElement {
           talk: () => (this._hass?.auth?.external?.config?.hasAssist ? this._openAssist() : this._ringTap()),
           intro: () => this._intro(),
         })[what]?.();
-        // TEMP probe (widget taps): what the page could do without a gesture
-        const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=");
-        a.play().then(() => "ok", (e) => String(e?.name || e)).then((play) =>
-          this._hass?.connection?.sendMessage({ type: "fire_event", event_type: "jarvis_link_probe",
-            event_data: { what, play, app: !!this._hass?.auth?.external, assist: !!this._hass?.auth?.external?.config?.hasAssist,
-                          secure: window.isSecureContext, booting: !!this._booting } }));
       }, 400));
       return;
     }
@@ -6055,10 +6049,13 @@ class HubbubbRingCard extends LitElement {
        the first line is fetched after this returns. */
     const el = this._speechAudio || (this._speechAudio = new Audio());
     el.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
-    el.play().catch(() => {});
-    const here = this._hasSpeaker().then((ok) => {
-      if (!ok) {
-        this._toast("Speaking on the puck: this screen has no speaker.");
+    // Refused when the start-up came from a link (the home-screen widget), not a
+    // tap on this page: then the lines go to the puck rather than nowhere.
+    const unlocked = el.play().then(() => true, () => false);
+    const here = Promise.all([this._hasSpeaker(), unlocked]).then(([ok, can]) => {
+      if (!ok || !can) {
+        this._toast(ok ? "Speaking on the puck: the phone only plays sound after a tap here."
+                       : "Speaking on the puck: this screen has no speaker.");
         return null;
       }
       const all = lines.map(([, text]) => this._fetchSpeech(text));
