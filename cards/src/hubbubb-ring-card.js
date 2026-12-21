@@ -3138,7 +3138,7 @@ class HubbubbRingCard extends LitElement {
           build: () => this._setBuild(true),
           // no tap on the page, so the page's own mic can't start: the app's Assist can
           talk: () => (this._hass?.auth?.external?.config?.hasAssist ? this._openAssist() : this._ringTap()),
-          intro: () => this._intro({ remote: true }),
+          intro: () => this._intro(),
         })[what]?.();
       }, 400));
       return;
@@ -6006,14 +6006,8 @@ class HubbubbRingCard extends LitElement {
     return run;
   }
 
-  /* remote: started from the home-screen widget. iOS won't let this page make
-     a sound without a tap on it, so the Jarvis app the tap came through plays
-     the lines: each one goes out as a jarvis_intro event with its TTS path the
-     moment it is due, and this side waits out the line's length, so the
-     visuals keep their timing. */
-  _intro(opts = {}) {
+  _intro() {
     if (this._booting) return;
-    const remote = !!opts.remote;
     const run = this._startIntroVisuals();
     const im3 = this._config.animation === "jarvis-im3";
     const name = this._name;
@@ -6058,21 +6052,7 @@ class HubbubbRingCard extends LitElement {
     // Refused when the start-up came from a link (the home-screen widget), not a
     // tap on this page: then the lines go to the puck rather than nowhere.
     const unlocked = el.play().then(() => true, () => false);
-    const tell = (event_data) =>
-      this._hass?.connection?.sendMessage({ type: "fire_event", event_type: "jarvis_intro", event_data });
     const here = Promise.all([this._hasSpeaker(), unlocked]).then(([ok, can]) => {
-      if (remote) {
-        const all = lines.map(async ([, text]) => {
-          const path = await this._ttsUrl(text);
-          const buf = await (await fetch(path)).arrayBuffer();
-          const ctx = this._decodeCtx || (this._decodeCtx = new (window.AudioContext || window.webkitAudioContext)());
-          return { path, seconds: (await ctx.decodeAudioData(buf)).duration };
-        });
-        all.forEach((p) => p.catch(() => {}));
-        // let the app start downloading every line now, not on its beat
-        Promise.all(all).then((ls) => tell({ kind: "load", paths: ls.map((l) => l.path) }), () => {});
-        return all;
-      }
       if (!ok || !can) {
         this._toast(ok ? "Speaking on the puck: the phone only plays sound after a tap here."
                        : "Speaking on the puck: this screen has no speaker.");
@@ -6098,23 +6078,6 @@ class HubbubbRingCard extends LitElement {
         if (this._introRun !== run) return;
         if (at === T.reactor && !(await this._waitIntroPower(run, true))) return;
         if (at > T.back && !(await this._waitIntroPower(run))) return;
-        if (fetched && remote) {
-          try {
-            const { path, seconds } = await fetched[i];
-            if (this._introRun !== run) return;
-            this._caption({ say: text });
-            tell({ kind: "line", index: i, path });
-            if (at === T.imp) preferencesPlaying();
-            if (at === T.reactor) this._beginIntroPower(run);
-            await new Promise((r) => setTimeout(r, seconds * 1000));
-            if (at === T.reactor) this._endIntroPower(run);
-            ended = performance.now() - t0;
-            continue;
-          } catch (e) {
-            fetched = null;
-            this._toast(`Speaking on the puck: ${e?.message || "no voice"}.`);
-          }
-        }
         if (fetched) {
           try {
             const blob = await fetched[i];
