@@ -3309,6 +3309,9 @@ void main() {
       }
       /* ...unless that strip holds the Home / Mac / End buttons (Duo). */
       :host([strip]) .wrap.build .composer { margin-right: 0; }
+      /* It stops short of the strip there, off the screen's corner, so its
+         right corner takes the left one's curve instead of the 65pt edge. */
+      :host([strip]) .cbox { border-bottom-right-radius: max(6px, calc(var(--jr-r-bl, 16px) - 14px)); }
       /* The header's first button sits in the top-left corner; with a big
          screen corner there (58pt on the opened Duo in landscape) the curve
          cut into it. Step it in by enough to clear the curve at button height;
