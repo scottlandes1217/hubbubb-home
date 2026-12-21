@@ -8113,7 +8113,7 @@ class HubbubbRingCard extends LitElement {
        in it beside the message box, which stops at the strip; the newer
        iPhone habit of keeping controls on that side. Measured up from the
        visible bottom like the box itself (the panel's bottom padding + the
-       composer's 1px edge = 11px) and sized to span the box exactly
+       composer's 1px edge = 12px) and sized to span the box exactly
        (3 x 32px + 2 x 3px = its 102px), top to top and bottom to bottom;
        they ride the keyboard. 30px in from the edge so the 65pt outer
        corner's curve misses the bottom one. */
@@ -8125,10 +8125,10 @@ class HubbubbRingCard extends LitElement {
       width: 32px;
       height: 32px;
       --mdc-icon-size: 18px;
-      top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 113px);
+      top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 114px);
     }
-    :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 78px); }
-    :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 43px); }
+    :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 79px); }
+    :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 44px); }
     .screen-tool[aria-pressed="true"] { background: rgba(var(--jr-glow), .2); }
     .phead {
       display: flex;
