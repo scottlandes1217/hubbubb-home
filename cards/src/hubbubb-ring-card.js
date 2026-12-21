@@ -988,6 +988,7 @@ class HubbubbRingCard extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this._fillSideStrip();
     this._onVisibility = () => this._pump();
     document.addEventListener?.("visibilitychange", this._onVisibility);
     // The app can be killed without a single event firing, so save on the way
@@ -3615,6 +3616,20 @@ class HubbubbRingCard extends LitElement {
       elsewhere("This device's mic is sending silence")
     );
     if (result !== true) elsewhere(`Couldn't use this device's mic (${result})`);
+  }
+
+  /* HA pads the whole dashboard view by the right safe-area inset (84pt on
+     the Duo, its clock and Wi-Fi strip), so every card stopped short of the
+     glass. Zero that for this card's view; HA's own 8px gap stays on both
+     sides. Inline beats HA's stylesheet; no inset, no change. */
+  _fillSideStrip() {
+    for (let n = this; n; n = n.parentNode || n.host) {
+      if (n.tagName === "HUI-VIEW-CONTAINER") {
+        n.style.setProperty("--view-container-inset-right", "0px");
+        n.style.setProperty("padding-right", "0px");
+        return;
+      }
+    }
   }
 
   firstUpdated() {
@@ -7979,14 +7994,9 @@ class HubbubbRingCard extends LitElement {
       left: auto;
       right: 44px;
     }
-    /* Phones with a side strip (the Duo's clock and Wi-Fi, a landscape
-       notch): HA pads the view by that inset plus its 8px column gap. The
-       card reaches under it to the glass edge, and the speaker and bell go
-       to the left beside the profile button so nothing sits under the strip.
-       With no inset both terms are 0 and nothing moves. */
-    :host {
-      margin-right: calc(-1 * env(safe-area-inset-right, 0px) - min(8px, env(safe-area-inset-right, 0px)));
-    }
+    /* Phones: the speaker and bell sit on the left beside the profile
+       button, clear of the Duo's clock and Wi-Fi strip on the right (the
+       view runs under that strip, see _fillSideStrip). */
     @media (max-width: 620px), (max-height: 500px) and (pointer: coarse), (max-width: 1000px) and (max-height: 1000px) and (pointer: coarse) {
       .wrap:not(.build) .mode.speaker { right: auto; left: 80px; }
       .wrap:not(.build) .mode.bell { right: auto; left: 44px; }
