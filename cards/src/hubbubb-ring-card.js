@@ -7979,6 +7979,18 @@ class HubbubbRingCard extends LitElement {
       left: auto;
       right: 44px;
     }
+    /* Phones with a side strip (the Duo's clock and Wi-Fi, a landscape
+       notch): HA pads the view by that inset plus its 8px column gap. The
+       card reaches under it to the glass edge, and the speaker and bell go
+       to the left beside the profile button so nothing sits under the strip.
+       With no inset both terms are 0 and nothing moves. */
+    :host {
+      margin-right: calc(-1 * env(safe-area-inset-right, 0px) - min(8px, env(safe-area-inset-right, 0px)));
+    }
+    @media (max-width: 620px), (max-height: 500px) and (pointer: coarse), (max-width: 1000px) and (max-height: 1000px) and (pointer: coarse) {
+      .wrap:not(.build) .mode.speaker { right: auto; left: 80px; }
+      .wrap:not(.build) .mode.bell { right: auto; left: 44px; }
+    }
     .sheet-list.mine label {
       display: flex;
       flex-direction: column;
