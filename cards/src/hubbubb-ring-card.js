@@ -1402,6 +1402,8 @@ class HubbubbRingCard extends LitElement {
     const flushToScreen = h >= this._vvMax - 4;
     const ins = safeInsets();
     const [tl, tr, br, bl] = displayCorners(ins);
+    // the Duo's clock + Wi-Fi strip: build mode's buttons move into it
+    this.toggleAttribute("strip", ins[1] >= 60);
     // top corners meet the screen's only when nothing (a status bar) sits above the panel
     const top = (r) => `${ins[0] > 0 ? 18 : r}px`;
     this.style.setProperty("--jr-r-tl", top(tl));
@@ -6577,6 +6579,8 @@ class HubbubbRingCard extends LitElement {
       <div class="phead">
         <button class="hbtn back" data-ai="toggle-build-mode" title="Back" @click=${() => this._setBuild(false)}>‹</button>
         <span class="ptitle">${this._name} Agents</span>
+        <button class="hbtn session-tool home" data-ai="go-home" title="Home" aria-label="Home"
+          @click=${() => this._setBuild(false)}><ha-icon icon="mdi:home-outline"></ha-icon></button>
         ${sessions?.length
           ? html`<button
               class="hbtn"
@@ -6709,6 +6713,8 @@ class HubbubbRingCard extends LitElement {
             : nothing}
           <span class="caret">${this._details ? "▴" : "▾"}</span>
         </button>
+<button class="hbtn session-tool home" data-ai="go-home" title="Home" aria-label="Home"
+          @click=${() => this._setBuild(false)}><ha-icon icon="mdi:home-outline"></ha-icon></button>
         <button class="hbtn session-tool" data-ai="view-mac-screen" title="Mac screen" aria-label="Mac screen"
           @click=${() => this._openScreen()}><ha-icon icon="mdi:monitor"></ha-icon></button>
         <button
@@ -8100,6 +8106,20 @@ class HubbubbRingCard extends LitElement {
       --mdc-icon-size: 21px;
     }
     .phead .session-tool.danger { color: #ff5a64; }
+    /* Home only exists in the side strip; elsewhere ‹ already goes home. */
+    .phead .home { display: none; }
+    /* The Duo's right strip (clock, Wi-Fi): Home, Mac screen and End stack
+       down it under the Wi-Fi, the newer iPhone habit of keeping controls on
+       that side. Centred in the strip; top is under the Wi-Fi ring. */
+    :host([strip]) .wrap.build .phead .session-tool {
+      display: inline-flex;
+      position: fixed;
+      z-index: 6;
+      right: calc((env(safe-area-inset-right, 0px) - 40px) / 2);
+      top: calc(var(--jr-vvt, 0px) + 172px);
+    }
+    :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + 224px); }
+    :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + 276px); }
     .screen-tool[aria-pressed="true"] { background: rgba(var(--jr-glow), .2); }
     .phead {
       display: flex;
