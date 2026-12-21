@@ -3128,13 +3128,25 @@ class HubbubbRingCard extends LitElement {
     const o = location.pathname.match(/\/open\/(\w+)$/);
     if (o) {
       history.replaceState(history.state, "", location.pathname.replace(/\/open\/\w+$/, "") + location.search);
-      ({
-        calendar: () => this._openCalendar(),
-        todos: () => this._openTodos(),
-        review: () => this._openReview(),
-        build: () => this._setBuild(true),
-        talk: () => this._ringTap(),
-      })[o[1]]?.();
+      const what = o[1];
+      // a cold start lands here before the card has drawn; let it settle first
+      this.updateComplete.then(() => setTimeout(() => {
+        ({
+          calendar: () => this._openCalendar(),
+          todos: () => this._openTodos(),
+          review: () => this._openReview(),
+          build: () => this._setBuild(true),
+          // no tap on the page, so the page's own mic can't start: the app's Assist can
+          talk: () => (this._hass?.auth?.external?.config?.hasAssist ? this._openAssist() : this._ringTap()),
+          intro: () => this._intro(),
+        })[what]?.();
+        // TEMP probe (widget taps): what the page could do without a gesture
+        const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=");
+        a.play().then(() => "ok", (e) => String(e?.name || e)).then((play) =>
+          this._hass?.connection?.sendMessage({ type: "fire_event", event_type: "jarvis_link_probe",
+            event_data: { what, play, app: !!this._hass?.auth?.external, assist: !!this._hass?.auth?.external?.config?.hasAssist,
+                          secure: window.isSecureContext, booting: !!this._booting } }));
+      }, 400));
       return;
     }
     const m = location.pathname.match(/\/session\/([^/]+)$/);
