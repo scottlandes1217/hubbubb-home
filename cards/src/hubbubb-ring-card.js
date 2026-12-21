@@ -836,6 +836,7 @@ class HubbubbRingCard extends LitElement {
     this._ttsCfg = null;
     // the tap's "Hello, sir" was fetched in whatever voice was set at load
     this._cueBytes = null;
+    this._cueUrl = null;
     this._cueReq = false;
     if (this._hass) this._loadCue();
     this.requestUpdate();
@@ -3455,7 +3456,7 @@ class HubbubbRingCard extends LitElement {
     this._cueReq = true;
     try {
       const url = await this._ttsUrl(this._cueText);
-      if (url) this._cueBytes = await (await fetch(url)).arrayBuffer();
+      if (url) { this._cueBytes = await (await fetch(url)).arrayBuffer(); this._cueUrl = null; }
     } catch {
       this._cueReq = false; // try again on the next connection
     }
@@ -3476,10 +3477,19 @@ class HubbubbRingCard extends LitElement {
     if (this._voice !== voice) return;
     const t = ctx.currentTime;
     if (buf) {
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(ctx.destination);
-      src.start(t);
+      /* Through the reply's <audio> element, not the context: Web Audio
+         played while the mic is open ignored the phone's volume on iOS
+         (the "Hello, sir" came out at full blast, his replies normally).
+         The decode above is only for the length, which sets the gate. */
+      if (voice.audio) {
+        voice.audio.src = this._cueUrl || (this._cueUrl = URL.createObjectURL(new Blob([this._cueBytes], { type: "audio/mpeg" })));
+        voice.audio.play().catch(() => {});
+      } else {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(t);
+      }
       voice.gate = t + buf.duration + 0.12;
       this._caption({ say: this._cueText, fixed: true });
       return;
