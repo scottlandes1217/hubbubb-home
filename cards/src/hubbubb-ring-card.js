@@ -8123,6 +8123,10 @@ class HubbubbRingCard extends LitElement {
     }
     :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 108px); }
     :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 62px); }
+    /* keyboard up: no corner to clear, and the stack must stay under the Wi-Fi */
+    :host([strip][kb]) .wrap.build .phead .session-tool { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 140px); }
+    :host([strip][kb]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 94px); }
+    :host([strip][kb]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 48px); }
     .screen-tool[aria-pressed="true"] { background: rgba(var(--jr-glow), .2); }
     .phead {
       display: flex;
