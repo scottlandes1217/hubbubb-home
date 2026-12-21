@@ -3204,7 +3204,13 @@ class HubbubbRingCard extends LitElement {
      drops the moment the phone locks. Prefer an input that isn't a phone
      whenever device labels let us tell them apart (labels only show once
      mic permission has been granted before — first run takes the default). */
+  /* No echo cancellation, noise suppression or gain control. On iOS any of
+     them puts the whole app into a voice-chat session, and its processing ran
+     the "Hello, sir" at full blast and started replies quiet, rising
+     mid-sentence. None of them is needed: the cue is gated out of what the
+     pipeline hears, and replies play after the mic is closed. */
   async _openMic() {
+    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     try {
       const devs = await navigator.mediaDevices.enumerateDevices();
       const local = devs.find(
@@ -3215,12 +3221,12 @@ class HubbubbRingCard extends LitElement {
       );
       if (local)
         return await navigator.mediaDevices.getUserMedia({
-          audio: { deviceId: { exact: local.deviceId } },
+          audio: { deviceId: { exact: local.deviceId }, ...raw },
         });
     } catch {
       /* device list refused or the picked device vanished — default mic */
     }
-    return navigator.mediaDevices.getUserMedia({ audio: true });
+    return navigator.mediaDevices.getUserMedia({ audio: raw });
   }
 
   async _startLocalVoice(mode = "converse", onSilent = null) {
@@ -3250,12 +3256,6 @@ class HubbubbRingCard extends LitElement {
       );
       audio.play().catch(() => {});
     }
-    /* The cue plays to the end BEFORE the mic opens. Sound made while iOS is
-       capturing goes through its call-mode session, which ignores the
-       phone's volume: the "Hello, sir" came out at full blast while the
-       reply, after the mic, was normal. The mic was gated through the cue
-       anyway, so nothing is lost. */
-    if (mode === "converse") await this._playCue(ctx);
     let stream;
     try {
       stream = await this._openMic();
@@ -3290,6 +3290,7 @@ class HubbubbRingCard extends LitElement {
       unsub: null,
       gate: 0,
     });
+    if (mode === "converse") this._playCue(voice);
     /* Without this every tap is a fresh conversation and he has no idea what
        you just said to him. HA drops a conversation after about five minutes
        of silence, so an older id is not worth sending — the agent would
@@ -3469,23 +3470,25 @@ class HubbubbRingCard extends LitElement {
   /* Played through the mic's own context (made inside the tap, so iOS lets
      it sound), and the mic is gated until it ends so the pipeline never
      hears him say it. */
-  // -> resolves once the cue has finished playing
-  async _playCue(ctx) {
+  async _playCue(voice) {
+    const ctx = voice.ctx;
+    voice.gate = Infinity;
     let buf = null;
     try {
       if (this._cueBytes) buf = await ctx.decodeAudioData(this._cueBytes.slice(0));
     } catch {
       /* a bad clip: the chime below */
     }
+    if (this._voice !== voice) return;
     const t = ctx.currentTime;
-    const done = (s) => new Promise((r) => setTimeout(r, s * 1000));
     if (buf) {
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(ctx.destination);
       src.start(t);
+      voice.gate = t + buf.duration + 0.12;
       this._caption({ say: this._cueText, fixed: true });
-      return done(buf.duration + 0.12);
+      return;
     }
     for (const [f, dt] of [[660, 0], [990, 0.09]]) {
       const osc = ctx.createOscillator();
@@ -3498,7 +3501,7 @@ class HubbubbRingCard extends LitElement {
       osc.start(t + dt);
       osc.stop(t + dt + 0.2);
     }
-    return done(0.32);
+    voice.gate = t + 0.32;
   }
 
   /* ---------------- subtitles ---------------- */
