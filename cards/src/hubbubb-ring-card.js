@@ -3119,7 +3119,8 @@ class HubbubbRingCard extends LitElement {
       history.replaceState(history.state, "", want + location.search);
   }
 
-  /* <dashboard>/<view>/open/<calendar|todos|review|build> opens that screen,
+  /* <dashboard>/<view>/open/<calendar|todos|review|build|talk> opens that screen
+     (talk = a ring tap: listen here, else the app's Assist),
      then the address drops back to the view's. The home-screen widget's
      buttons land here (homeassistant://navigate/...), so this also runs on
      every in-app navigation, not just the first load. */
@@ -3132,6 +3133,7 @@ class HubbubbRingCard extends LitElement {
         todos: () => this._openTodos(),
         review: () => this._openReview(),
         build: () => this._setBuild(true),
+        talk: () => this._ringTap(),
       })[o[1]]?.();
       return;
     }
