@@ -2111,20 +2111,19 @@ void main() {
     /* Home only exists in the side strip; elsewhere ‹ already goes home. */
     .phead .home { display: none; }
     /* The Duo's right strip (clock, Wi-Fi): Home, Mac screen and End stack
-       down it under the Wi-Fi, the newer iPhone habit of keeping controls on
-       that side. Centred in the strip; top is under the Wi-Fi ring. */
+       in it beside the message box, which stops at the strip; the newer
+       iPhone habit of keeping controls on that side. Centred in the strip,
+       measured up from the visible bottom (so they ride the keyboard), the
+       lowest 22px up to clear the 65pt outer corner's curve. */
     :host([strip]) .wrap.build .phead .session-tool {
       display: inline-flex;
       position: fixed;
       z-index: 6;
       right: calc((env(safe-area-inset-right, 0px) - 40px) / 2);
-      top: calc(var(--jr-vvt, 0px) + 172px);
+      top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 154px);
     }
-    :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + 224px); }
-    :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + 276px); }
-    /* Keyboard up: the panel shrinks to the strip's middle, where they would
-       cover Send and hang off the bottom, so they go back in the header. */
-    :host([strip][kb]) .wrap.build .phead .session-tool { position: static; }
+    :host([strip]) .wrap.build .phead [data-ai="view-mac-screen"] { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 108px); }
+    :host([strip]) .wrap.build .phead .session-tool.danger { top: calc(var(--jr-vvt, 0px) + var(--jr-vvh, 100dvh) - 62px); }
     .screen-tool[aria-pressed="true"] { background: rgba(var(--jr-glow), .2); }
     .phead {
       display: flex;
@@ -3304,6 +3303,8 @@ void main() {
       .wrap.build .composer {
         margin-right: calc(14px - max(14px, env(safe-area-inset-right, 0px)));
       }
+      /* ...unless that strip holds the Home / Mac / End buttons (Duo). */
+      :host([strip]) .wrap.build .composer { margin-right: 0; }
       /* The header's first button sits in the top-left corner; with a big
          screen corner there (58pt on the opened Duo in landscape) the curve
          cut into it. Step it in by enough to clear the curve at button height;
