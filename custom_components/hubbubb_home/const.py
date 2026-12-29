@@ -162,6 +162,7 @@ PANELS = (
     ("hubbubb-recipes.js", "hubbubb-recipes", "Recipes", "mdi:chef-hat"),
     ("hubbubb-fleet.js", "hubbubb-fleet", "Fleet", "mdi:robot-industrial"),
     ("hubbubb-camera.js", "hubbubb-camera", "Camera", "mdi:cctv"),
+    ("hubbubb-map.js", "hubbubb-map", "Map", "mdi:map-legend"),
 )
 
 PLATFORMS = ["switch", "sensor", "conversation", "camera"]
