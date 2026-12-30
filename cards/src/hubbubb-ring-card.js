@@ -2,6 +2,9 @@ import { LitElement, css, html, nothing, svg } from "lit";
 import { drawArmorSequence, prepareArmor, ARMOR_CHARGE_PROGRESS, HELMET_OUTLINE, HELMET_PLATES, HELMET_EYES } from "./im3-armor.js";
 import { keyed } from "lit/directives/keyed.js";
 
+// Raw bytes per upload message for big files (base64 makes it ~0.93 MB on the websocket).
+const UPLOAD_CHUNK = 700 * 1024;
+
 /* The integration serves this file from a path carrying its version, so the
    build identifies itself. Worth the three lines: a dashboard left open keeps
    running the bundle it loaded, and HA restarting does not re-fetch it — so a
@@ -546,6 +549,7 @@ class HubbubbRingCard extends LitElement {
     _files: { state: true },
     _dragging: { state: true },
     _uploading: { state: true },
+    _uploadProgress: { state: true },
     _err: { state: true },
     _confirmKill: { state: true },
     _picking: { state: true },
@@ -2728,8 +2732,9 @@ class HubbubbRingCard extends LitElement {
     this._uploading = true;
     for (const file of picked) {
       try {
-        const { name, data } = await this._encodeFile(file);
-        const res = await this._api("agent_upload", { name, data });
+        const res = !file.type.startsWith("image/") && file.size > UPLOAD_CHUNK
+          ? await this._uploadChunked(file)
+          : await this._api("agent_upload", await this._encodeFile(file));
         if (!res?.path) throw new Error(res?.detail || "upload refused");
         this._files = [...(this._files || []), { name: file.name, path: res.path }];
         this._err = "";
@@ -2739,6 +2744,29 @@ class HubbubbRingCard extends LitElement {
     }
     this._uploading = false;
     this._saveDraft();
+  }
+
+  /* A file too big for one message (a screen recording runs to tens of
+     megabytes) goes in pieces, one after another, each small enough for the
+     websocket; the companion appends them and answers with the path on the
+     last. The pending chip shows how far along it is. */
+  async _uploadChunked(file) {
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const parts = Math.ceil(file.size / UPLOAD_CHUNK);
+    let res = {};
+    for (let part = 0; part < parts; part++) {
+      this._uploadProgress = `${Math.round((part / parts) * 100)}%`;
+      const slice = file.slice(part * UPLOAD_CHUNK, (part + 1) * UPLOAD_CHUNK);
+      const data = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onerror = () => reject(new Error("could not read that file"));
+        fr.onload = () => resolve(String(fr.result).split(",")[1] || "");
+        fr.readAsDataURL(slice);
+      });
+      res = await this._api("agent_upload", { name: file.name, data, upload_id: id, part, last: part === parts - 1 });
+    }
+    this._uploadProgress = "";
+    return res;
   }
 
   _encodeFile(file) {
@@ -6878,7 +6906,7 @@ class HubbubbRingCard extends LitElement {
                 </span>`
               )}
               ${this._uploading
-                ? html`<span class="att pendingatt">sending…</span>`
+                ? html`<span class="att pendingatt">sending${this._uploadProgress ? ` ${this._uploadProgress}` : ""}…</span>`
                 : nothing}
             </div>`
           : nothing}
@@ -6898,7 +6926,7 @@ class HubbubbRingCard extends LitElement {
             class="filepick"
             type="file"
             multiple
-            accept="image/*,.txt,.md,.log,.json,.csv,.yaml,.yml,.pdf"
+            accept="image/*,video/*,.txt,.md,.log,.json,.csv,.yaml,.yml,.pdf"
             @change=${this._attach}
           />
           <button
