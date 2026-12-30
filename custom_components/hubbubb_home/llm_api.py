@@ -993,7 +993,11 @@ def date_facts(when: str, add_days: int, add_minutes: int, now: datetime) -> dic
     when = when.strip()
     has_time = bool(when) and len(when) > 10
     if not when or when.lower() in ("now", "today"):
-        base, has_time = now, bool(add_minutes)
+        # "What time is it" arrives as an empty when; leaving the clock out
+        # made the model invent one (10:45 PM at 5 pm). "today" and a bare
+        # add_days ("a week from now") stay date-only.
+        base = now
+        has_time = bool(add_minutes) or (when.lower() != "today" and not add_days)
     else:
         # ponytail: ISO only; "next Friday" is the model's to turn into a date
         base = datetime.fromisoformat(when.replace(" ", "T"))

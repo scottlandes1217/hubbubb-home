@@ -2783,6 +2783,8 @@ def test_calculate_and_dates():
     flight = date_facts("2026-10-04 23:50", 0, 40, now)
     assert flight["spoken"] == "Monday October 5th at 12:30 AM", flight
     assert date_facts("", 7, 0, now)["spoken"] == "Sunday October 11th"
+    assert date_facts("", 0, 0, now)["spoken"] == "Sunday October 4th at 6 PM", "now has a clock"
+    assert date_facts("today", 0, 0, now)["spoken"] == "Sunday October 4th"
     assert date_facts("2027-01-01", 0, 0, now)["spoken"] == "Friday January 1st, 2027"
     assert date_facts("2026-10-11", 0, 0, now)["spoken"].endswith("11th")
 
