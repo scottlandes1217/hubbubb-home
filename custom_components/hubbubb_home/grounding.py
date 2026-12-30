@@ -164,6 +164,8 @@ def trim_by_turns(messages: list, turns: int) -> list:
 
 
 _original: dict = {}
+# Tokens a thinking turn may spend on thought plus answer.
+THINK_BUDGET = 2048
 
 
 # The exact tool list the local model is served, as Ollama receives it. The
@@ -235,11 +237,29 @@ async def async_install(hass) -> None:
             entity.subentry, data=MappingProxyType({**data, "think": True})
         )
 
+    def roomy(client):
+        # The model's num_predict (512, so it can't ramble) also counts
+        # thinking: a chained request thought for 512 tokens and answered ''.
+        # Ollama's agent sends only num_ctx, so widen it on think=True calls.
+        chat = client.chat
+        if getattr(chat, "_hubbubb_roomy", False):
+            return
+
+        async def wrapped(*args, **kwargs):
+            if kwargs.get("think") is True:
+                kwargs["options"] = {**(kwargs.get("options") or {}),
+                                     "num_predict": THINK_BUDGET}
+            return await chat(*args, **kwargs)
+
+        wrapped._hubbubb_roomy = True
+        client.chat = wrapped
+
     async def grounded(self, chat_log, structure=None):
         original = self.subentry
         if ours(self) and multi_step(last_user_text(chat_log.content)):
             if swapped := thinker(self, original.data):
                 _LOGGER.debug("thinking first: %r", last_user_text(chat_log.content))
+                roomy(self.entry.runtime_data)
                 self.subentry = swapped
         try:
             await _grounded(self, chat_log, structure)
