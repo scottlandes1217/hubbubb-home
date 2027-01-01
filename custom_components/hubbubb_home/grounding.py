@@ -115,10 +115,17 @@ CHAIN = re.compile(
 )
 
 
+# Past this many words it is a complaint or a story with a command in it, not
+# a chain to plan: three such turns thought for 18-23 s each on 2027-01-01
+# ("I told you to turn it on and put it to 68 degrees"). They answer fine
+# without thinking, as every other turn does.
+THINK_MAX_WORDS = 16
+
+
 def multi_step(text: str) -> bool:
-    """A request worth thinking about first: chained or conditional."""
+    """A request worth thinking about first: short, and chained or conditional."""
     text = (text or "").strip()
-    return bool(CHAIN.search(text))
+    return len(text.split()) <= THINK_MAX_WORDS and bool(CHAIN.search(text))
 
 
 def last_user_text(content) -> str:

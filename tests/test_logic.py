@@ -2977,6 +2977,8 @@ def test_multi_step_requests_get_thinking_and_claude_traces_are_kept():
     assert not multi_step("turn on the kitchen and living room lights")
     assert not multi_step("is the garage door open?")
     assert not multi_step("")
+    assert not multi_step("I don't see my bedroom heater turned on either. I told you to turn it on and put it to 68 degrees.")
+    assert not multi_step("I never want you to talk about my air conditioner again until the summer time when I have to turn it back on and it's plugged in. You got it?")
 
     class UserContent:
         def __init__(self, content): self.content = content
